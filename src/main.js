@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createEnvironmentController } from './graphics/environment.js';
+import { createDebugOverlay } from './graphics/debugOverlay.js';
 import { buildCampusWorld } from './scene/campusWorld.js';
 import { buildMuseumInterior } from './scene/museumInterior.js';
 import { MUSEUM_ZONES } from './scene/zones.js';
@@ -35,6 +36,7 @@ const colliders = [];
 const campus = buildCampusWorld(scene, colliders, envController);
 const museum = buildMuseumInterior(scene, colliders);
 const { interactiveObjects, animatedMeshes } = buildExhibits(scene, colliders);
+const debugOverlay = createDebugOverlay(scene, colliders, camera);
 
 envController.setTimeOfDay('day');
 
@@ -244,6 +246,7 @@ function animate() {
   }
 
   renderer.render(scene, camera);
+  debugOverlay.update();
   inspectViewer.update();
   minimap.render(camera, discoveredIds);
 }
