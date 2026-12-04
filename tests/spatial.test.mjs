@@ -63,9 +63,12 @@ test('getGroundHeight covers Metropolitano stations, bridge ramps, and museum fl
   // Puente Peatonal flat span over Av. Túpac Amaru
   assert.equal(getGroundHeight(-33, -27.5), 4.6);
 
-  // East ramp down to Puerta 4
-  const midEastRamp = getGroundHeight(-27.5, -27.5);
-  assert.ok(midEastRamp > 1.0 && midEastRamp < 4.5, `Expected east ramp height, got ${midEastRamp}`);
+  // Sidewalk ramp descending south along wall (parallel to Puerta 4)
+  const midSidewalkRamp = getGroundHeight(-28.7, -22.95);
+  assert.ok(midSidewalkRamp > 1.0 && midSidewalkRamp < 4.5, `Expected sidewalk ramp height, got ${midSidewalkRamp}`);
+
+  // Puerta 4 threshold must be completely flat (y = 0) with no ramp overlap
+  assert.equal(getGroundHeight(-27.2, -27.5), 0);
 
   // Campus plaza & Museum interior
   assert.equal(getGroundHeight(-20, 0), 0);

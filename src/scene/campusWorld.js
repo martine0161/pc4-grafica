@@ -14,6 +14,7 @@ import {
   createWoodPbrMaterial,
 } from '../graphics/textures.js';
 import { placeNormalizedGltf } from '../graphics/modelLoader.js';
+import { CAMPUS_GATES, PEDESTRIAN_BRIDGE } from './campusBlueprint.js';
 
 export const WORLD_BOUNDS = {
   minX: -43.0,
@@ -188,23 +189,24 @@ export function buildCampusWorld(scene, colliders, envController) {
   world.add(bridgeLanding);
 
   // --- PUENTE PEATONAL METROPOLITANO OVER AV. TÚPAC AMARU (z = -27.5, y = 4.6m) ---
-  const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.32, 3.2), bridgeConcreteMat);
-  bridgeSpan.position.set(-32.9, 4.44, -27.5);
+  const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.32, 3.2), bridgeConcreteMat);
+  bridgeSpan.position.set(-32.2, PEDESTRIAN_BRIDGE.deckY - 0.16, -27.5);
   bridgeSpan.castShadow = true;
   bridgeSpan.receiveShadow = true;
   world.add(bridgeSpan);
 
-  // Bridge East Ramp descending through Puerta 4 (x: -29.5 -> -25.5, y: 4.6 -> 0.0)
-  const eastRampLen = Math.hypot(4.0, 4.6);
-  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(eastRampLen, 0.28, 3.2), bridgeConcreteMat);
-  eastRamp.position.set(-27.5, 2.2, -27.5);
-  eastRamp.rotation.z = -Math.atan2(4.6, 4.0);
+  // Sidewalk Ramp parallel to perimeter wall (z: -25.9 -> -20.0, y: 4.6 -> 0.0)
+  // Keeps Puerta 4 (z: -31..-24) 100% flat and unobstructed
+  const sidewalkRampLen = Math.hypot(5.9, PEDESTRIAN_BRIDGE.deckY);
+  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, sidewalkRampLen), bridgeConcreteMat);
+  eastRamp.position.set(-28.7, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -22.95);
+  eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, 5.9);
   eastRamp.castShadow = true;
   eastRamp.receiveShadow = true;
   world.add(eastRamp);
 
   // Bridge piers (clear of BRT lanes x = -33.5 and -42.5)
-  for (const px of [-36.2, -29.5]) {
+  for (const px of [-36.2, -28.7]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.5, 0.65), bridgeConcreteMat);
     pier.position.set(px, 2.25, -27.5);
     world.add(pier);
@@ -213,16 +215,11 @@ export function buildCampusWorld(scene, colliders, envController) {
   // Bridge glass/steel safety railings
   const railMetalMat = createMetalPbrMaterial(0x334155, 4, 1);
   for (const rz of [-29.05, -25.95]) {
-    const spanRail = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.05, 0.08), glassBarrierMat);
-    spanRail.position.set(-34.6, 5.1, rz);
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.08, 0.12), railMetalMat);
-    topBar.position.set(-34.6, 5.65, rz);
+    const spanRail = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.05, 0.08), glassBarrierMat);
+    spanRail.position.set(-33.8, 5.1, rz);
+    const topBar = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 0.12), railMetalMat);
+    topBar.position.set(-33.8, 5.65, rz);
     world.add(spanRail, topBar);
-
-    const eastRail = new THREE.Mesh(new THREE.BoxGeometry(eastRampLen, 1.0, 0.08), glassBarrierMat);
-    eastRail.position.set(-27.5, 2.8, rz);
-    eastRail.rotation.z = -Math.atan2(4.6, 4.0);
-    world.add(eastRail);
   }
 
   const bridgeWelcomeSign = new THREE.Mesh(
@@ -410,10 +407,9 @@ export function buildCampusWorld(scene, colliders, envController) {
     signBack.position.x = -27.4;
     world.add(signBack);
   };
-  addGateSign('PUERTA N° 5 — UNI', 'Estadio UNI · Admisión · Honorio Delgado', -78.5);
-  addGateSign('PUERTA N° 4 — UNI', 'Puente Metropolitano · CEPS y Teatro', -27.5);
-  addGateSign('PUERTA 4A — UNI', 'Acceso Pabellón Central y Museo', 2.0);
-  addGateSign('PUERTA N° 3 — UNI', 'Av. Túpac Amaru · Ingreso Principal', 32.5);
+  for (const gate of CAMPUS_GATES) {
+    addGateSign(gate.title, gate.sub, (gate.zStart + gate.zEnd) / 2);
+  }
 
   const booth = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.7, 2.4), wallTerracotta);
   booth.position.set(-25.5, 1.35, 36.2);
