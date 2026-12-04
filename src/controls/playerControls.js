@@ -3,7 +3,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { WORLD_BOUNDS } from '../scene/campusWorld.js';
 import { FLOOR_Y } from '../scene/museumInterior.js';
 
-function getGroundHeight(x, z) {
+export function getGroundHeight(x, z) {
   // Museum interior & Pabellón Central portico/stairs
   if (x >= -10.2 && x <= 17.8 && z >= -13.8 && z <= 13.8) {
     return FLOOR_Y;
