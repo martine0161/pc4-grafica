@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { createEnvironmentController } from './graphics/environment.js';
+import { createDebugOverlay } from './graphics/debugOverlay.js';
 import { buildCampusWorld } from './scene/campusWorld.js';
 import { buildMuseumInterior } from './scene/museumInterior.js';
 import { MUSEUM_ZONES } from './scene/zones.js';
+import { getZoneAtPosition } from './scene/campusBlueprint.js';
 import { EXHIBITS } from './exhibits/exhibitData.js';
 import { buildExhibits } from './exhibits/exhibitFactory.js';
 import { createPlayerControls } from './controls/playerControls.js';
@@ -34,6 +36,7 @@ const colliders = [];
 const campus = buildCampusWorld(scene, colliders, envController);
 const museum = buildMuseumInterior(scene, colliders);
 const { interactiveObjects, animatedMeshes } = buildExhibits(scene, colliders);
+const debugOverlay = createDebugOverlay(scene, colliders, camera);
 
 envController.setTimeOfDay('day');
 
@@ -199,6 +202,7 @@ window.addEventListener('resize', () => {
 });
 
 const clock = new THREE.Clock();
+let lastActiveZone = 'honorio';
 
 function animate() {
   requestAnimationFrame(animate);
@@ -209,6 +213,11 @@ function animate() {
   } else {
     player.update(delta);
     metroRide.update(delta);
+    const detectedZone = getZoneAtPosition(camera.position.x, camera.position.z);
+    if (detectedZone && detectedZone !== lastActiveZone) {
+      lastActiveZone = detectedZone;
+      hud.setActiveZone(detectedZone);
+    }
   }
 
   if (metroPromptEl) {
@@ -237,6 +246,7 @@ function animate() {
   }
 
   renderer.render(scene, camera);
+  debugOverlay.update();
   inspectViewer.update();
   minimap.render(camera, discoveredIds);
 }
