@@ -24,10 +24,10 @@ export const PEDESTRIAN_BRIDGE = {
   spanZMax: -25.9,
   stationRampZStart: -24.0,
   stationRampZEnd: -27.5,
-  // Sidewalk ramp runs parallel to the perimeter wall (x: -29.6..-27.6, z: -25.9..-20.0)
-  // so Puerta 4 (z: -31..-24) stays 100% open and unobstructed.
-  sidewalkRampXMin: -29.8,
-  sidewalkRampXMax: -27.6,
+  // Sidewalk ramp runs parallel to the perimeter wall (x: -30.2..-28.6, z: -25.9..-20.0)
+  // leaving a clear flat sidewalk (x: -28.6..-27.6) into Puerta 4 (z: -31..-24).
+  sidewalkRampXMin: -30.2,
+  sidewalkRampXMax: -28.6,
   sidewalkRampZStart: -25.9,
   sidewalkRampZEnd: -20.0,
 };

@@ -64,7 +64,7 @@ test('getGroundHeight covers Metropolitano stations, bridge ramps, and museum fl
   assert.equal(getGroundHeight(-33, -27.5), 4.6);
 
   // Sidewalk ramp descending south along wall (parallel to Puerta 4)
-  const midSidewalkRamp = getGroundHeight(-28.7, -22.95);
+  const midSidewalkRamp = getGroundHeight(-29.4, -22.95);
   assert.ok(midSidewalkRamp > 1.0 && midSidewalkRamp < 4.5, `Expected sidewalk ramp height, got ${midSidewalkRamp}`);
 
   // Puerta 4 threshold must be completely flat (y = 0) with no ramp overlap
@@ -106,6 +106,36 @@ test('all campus gates (Puerta 5, 4, 4A, 3) and Metropolitano bridge walkway are
   // Bridge railings should block falling off north/south
   assert.ok(isPointBlocked(colliders, -33.0, -29.35), 'North bridge railing must block player');
   assert.ok(isPointBlocked(colliders, -33.0, -25.65), 'South bridge railing must block player');
+});
+
+test('full walking path from Estación UNI -> bridge -> sidewalk ramp -> Puerta 4 is unobstructed', () => {
+  const { colliders } = buildCampusForTest();
+  const waypoints = [
+    [-37.6, -22.0, 0.35], // Disembark Estación UNI
+    [-38.0, -24.0, 0.35], // Start of station ramp
+    [-38.0, -27.5, 4.6],  // Top of station ramp / bridge landing
+    [-33.0, -27.5, 4.6],  // Middle of pedestrian bridge
+    [-29.4, -27.5, 4.6],  // East end of bridge before turning south
+    [-29.4, -25.9, 4.6],  // Start of sidewalk ramp
+    [-29.4, -23.0, 2.3],  // Mid sidewalk ramp
+    [-29.4, -19.5, 0.0],  // Bottom of sidewalk ramp
+    [-28.0, -19.5, 0.0],  // Step onto flat sidewalk
+    [-28.0, -27.5, 0.0],  // Walk north to Puerta 4
+    [-27.2, -27.5, 0.0],  // Through Puerta 4
+    [-22.0, -27.5, 0.0],  // Inside UNI campus
+  ];
+
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const [x1, z1] = waypoints[i];
+    const [x2, z2] = waypoints[i + 1];
+    const steps = 10;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const x = x1 + (x2 - x1) * t;
+      const z = z1 + (z2 - z1) * t;
+      assert.ok(!isPointBlocked(colliders, x, z), `Path blocked at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+    }
+  }
 });
 
 test('GLTF vehicle models have expected native forward axis', () => {

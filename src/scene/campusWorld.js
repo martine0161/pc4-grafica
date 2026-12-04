@@ -195,18 +195,18 @@ export function buildCampusWorld(scene, colliders, envController) {
   bridgeSpan.receiveShadow = true;
   world.add(bridgeSpan);
 
-  // Sidewalk Ramp parallel to perimeter wall (z: -25.9 -> -20.0, y: 4.6 -> 0.0)
-  // Keeps Puerta 4 (z: -31..-24) 100% flat and unobstructed
+  // Sidewalk Ramp parallel to perimeter wall (x: -29.4, z: -25.9 -> -20.0, y: 4.6 -> 0.0)
+  // Keeps flat sidewalk (x: -28.6..-27.6) and Puerta 4 (z: -31..-24) 100% unobstructed
   const sidewalkRampLen = Math.hypot(5.9, PEDESTRIAN_BRIDGE.deckY);
-  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, sidewalkRampLen), bridgeConcreteMat);
-  eastRamp.position.set(-28.7, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -22.95);
+  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.28, sidewalkRampLen), bridgeConcreteMat);
+  eastRamp.position.set(-29.4, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -22.95);
   eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, 5.9);
   eastRamp.castShadow = true;
   eastRamp.receiveShadow = true;
   world.add(eastRamp);
 
   // Bridge piers (clear of BRT lanes x = -33.5 and -42.5)
-  for (const px of [-36.2, -28.7]) {
+  for (const px of [-36.2, -29.4]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.5, 0.65), bridgeConcreteMat);
     pier.position.set(px, 2.25, -27.5);
     world.add(pier);
@@ -274,9 +274,9 @@ export function buildCampusWorld(scene, colliders, envController) {
   addCollider(-38.0, -10.7, 2.8, 0.35);  // South end of Estación UNI
   addCollider(-38.0, -33.2, 2.8, 0.35);  // North end of Estación UNI
   addCollider(-32.5, -29.35, 7.2, 0.25); // North bridge railing
-  addCollider(-32.5, -25.65, 7.2, 0.25); // South bridge railing
+  addCollider(-33.3, -25.65, 3.1, 0.25); // South bridge railing (stops before sidewalk ramp x=-30.2)
   addCollider(-31.5, -62.0, 3.8, 32.5);  // Avenue block north of bridge
-  addCollider(-31.5, 12.0, 3.8, 37.5);   // Avenue block south of bridge
+  addCollider(-32.8, 12.0, 2.5, 37.5);   // Avenue lanes south of bridge (leaves sidewalk ramp x=-30.2..-28.6 clear)
 
   // Northbound Metropolitano BRT Bus (x = -42.5) + Avenue Cars (aligned with Z axis)
   function createBus(colorHex) {
