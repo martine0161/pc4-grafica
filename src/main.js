@@ -10,6 +10,7 @@ import { buildExhibits } from './exhibits/exhibitFactory.js';
 import { createPlayerControls } from './controls/playerControls.js';
 import { createPlayerAvatar, createFirstPersonHands } from './controls/playerAvatar.js';
 import { createMetropolitanoRide } from './controls/metropolitanoRide.js';
+import { createLibraryLoan } from './controls/libraryLoan.js';
 import { createExhibitRaycaster } from './controls/raycaster.js';
 import { createGuidedTour, speakNaturalSpanish } from './controls/guidedTour.js';
 import { createInspectViewer } from './controls/inspectMode.js';
@@ -58,10 +59,13 @@ const metroRide = createMetropolitanoRide(scene, camera, player, sfx, (text) => 
     metroPromptEl.classList.add('hidden');
   }
 });
+const libraryLoan = createLibraryLoan(scene, player, fpHands, playerAvatar, sfx, speakNaturalSpanish);
+
 if (metroPromptEl) {
   metroPromptEl.addEventListener('click', () => {
     if (metroRide.isRiding()) metroRide.disembark();
-    else metroRide.board();
+    else if (metroRide.canBoard()) metroRide.board();
+    else if (libraryLoan.canInteract()) libraryLoan.interact();
   });
 }
 const inspectViewer = createInspectViewer(document.getElementById('inspect-canvas'));
@@ -222,6 +226,8 @@ window.addEventListener('keydown', (event) => {
       metroRide.disembark();
     } else if (metroRide.canBoard()) {
       metroRide.board();
+    } else if (libraryLoan.canInteract()) {
+      libraryLoan.interact();
     }
     return;
   }
@@ -263,7 +269,10 @@ function animate() {
   }
 
   if (metroPromptEl) {
-    const prompt = !tour.isActive() && !hud.isModalOpen() && !trivia.isOpen() ? metroRide.getPromptText() : '';
+    const prompt =
+      !tour.isActive() && !hud.isModalOpen() && !trivia.isOpen()
+        ? metroRide.getPromptText() || libraryLoan.getPromptText()
+        : '';
     if (prompt) {
       metroPromptEl.textContent = prompt;
       metroPromptEl.classList.remove('hidden');
@@ -273,6 +282,7 @@ function animate() {
   }
 
   campus.update(delta);
+  libraryLoan.update(delta);
   museum.update(delta, camera.position);
 
   for (const mesh of animatedMeshes) {

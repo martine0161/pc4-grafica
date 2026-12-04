@@ -56,6 +56,29 @@ export function createPlayerAvatar(scene) {
   scene.add(root);
 
   let walkPhase = 0;
+  let heldBookMesh = null;
+
+  function setHeldBook(bookSpec) {
+    if (heldBookMesh) {
+      rightArm.remove(heldBookMesh);
+      heldBookMesh = null;
+    }
+    if (!bookSpec) return;
+    const book = new THREE.Group();
+    const cover = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.24, 0.05),
+      new THREE.MeshStandardMaterial({ color: bookSpec.color, roughness: 0.6 })
+    );
+    const pages = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.22, 0.042),
+      new THREE.MeshStandardMaterial({ color: 0xf8f5ec, roughness: 0.85 })
+    );
+    pages.position.x = 0.012;
+    book.add(cover, pages);
+    book.position.set(0, -0.48, -0.1);
+    rightArm.add(book);
+    heldBookMesh = book;
+  }
 
   function update(position, yaw, isMoving, isSprinting, delta, visible) {
     root.visible = visible;
@@ -79,7 +102,7 @@ export function createPlayerAvatar(scene) {
     }
   }
 
-  return { root, update };
+  return { root, update, setHeldBook };
 }
 
 /**
@@ -116,6 +139,35 @@ export function createFirstPersonHands(camera, scene) {
   camera.add(rig);
 
   let phase = 0;
+  let heldBookMesh = null;
+
+  function setHeldBook(bookSpec) {
+    if (heldBookMesh) {
+      rightArm.remove(heldBookMesh);
+      heldBookMesh = null;
+    }
+    if (!bookSpec) return;
+    const book = new THREE.Group();
+    const cover = new THREE.Mesh(
+      new THREE.BoxGeometry(0.19, 0.25, 0.05),
+      new THREE.MeshStandardMaterial({ color: bookSpec.color, roughness: 0.55 })
+    );
+    const pages = new THREE.Mesh(
+      new THREE.BoxGeometry(0.17, 0.23, 0.044),
+      new THREE.MeshStandardMaterial({ color: 0xf8f5ec, roughness: 0.85 })
+    );
+    pages.position.x = 0.012;
+    const spine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.025, 0.252, 0.054),
+      new THREE.MeshStandardMaterial({ color: 0xc9a24d, roughness: 0.4, metalness: 0.3 })
+    );
+    spine.position.x = -0.09;
+    book.add(cover, pages, spine);
+    book.position.set(-0.04, 0.07, -0.2);
+    book.rotation.set(-0.35, -0.45, 0.15);
+    rightArm.add(book);
+    heldBookMesh = book;
+  }
 
   function update(isMoving, isSprinting, delta, visible) {
     rig.visible = visible;
@@ -136,5 +188,5 @@ export function createFirstPersonHands(camera, scene) {
     }
   }
 
-  return { rig, update };
+  return { rig, update, setHeldBook };
 }
