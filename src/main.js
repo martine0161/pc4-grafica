@@ -8,7 +8,7 @@ import { getZoneAtPosition } from './scene/campusBlueprint.js';
 import { EXHIBITS } from './exhibits/exhibitData.js';
 import { buildExhibits } from './exhibits/exhibitFactory.js';
 import { createPlayerControls } from './controls/playerControls.js';
-import { createPlayerAvatar } from './controls/playerAvatar.js';
+import { createPlayerAvatar, createFirstPersonHands } from './controls/playerAvatar.js';
 import { createMetropolitanoRide } from './controls/metropolitanoRide.js';
 import { createExhibitRaycaster } from './controls/raycaster.js';
 import { createGuidedTour, speakNaturalSpanish } from './controls/guidedTour.js';
@@ -42,7 +42,8 @@ const debugOverlay = createDebugOverlay(scene, colliders, camera);
 envController.setTimeOfDay('day');
 
 const playerAvatar = createPlayerAvatar(scene);
-const player = createPlayerControls(camera, document.body, colliders, playerAvatar);
+const fpHands = createFirstPersonHands(camera, scene);
+const player = createPlayerControls(camera, document.body, colliders, playerAvatar, fpHands);
 player.teleportTo(MUSEUM_ZONES.honorio);
 
 const raycaster = createExhibitRaycaster(camera, interactiveObjects, 14.0);
@@ -249,6 +250,7 @@ function animate() {
   if (tour.isActive()) {
     tour.update(delta);
     playerAvatar.root.visible = false;
+    fpHands.rig.visible = false;
   } else {
     player.update(delta);
     metroRide.update(delta);

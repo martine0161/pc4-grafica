@@ -81,3 +81,60 @@ export function createPlayerAvatar(scene) {
 
   return { root, update };
 }
+
+/**
+ * First-person animated hands (UNI guinda sleeves + hands) attached to the camera,
+ * Minecraft-style, bobbing naturally while walking in 1st-person mode.
+ */
+export function createFirstPersonHands(camera, scene) {
+  if (!camera.parent) {
+    scene.add(camera);
+  }
+
+  const rig = new THREE.Group();
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x741e1c, roughness: 0.65 });
+  const cuffMat = new THREE.MeshStandardMaterial({ color: 0xdfd7c2, roughness: 0.6 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ac88, roughness: 0.72 });
+
+  const buildArm = (side) => {
+    const arm = new THREE.Group();
+    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.34), sleeveMat);
+    sleeve.position.set(0, 0, 0.12);
+    const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.116, 0.116, 0.04), cuffMat);
+    cuff.position.set(0, 0, -0.05);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.15), skinMat);
+    hand.position.set(0, 0, -0.14);
+    arm.add(sleeve, cuff, hand);
+    arm.position.set(side * 0.34, -0.29, -0.44);
+    arm.rotation.set(0.24, side * -0.16, side * 0.08);
+    return arm;
+  };
+
+  const leftArm = buildArm(-1);
+  const rightArm = buildArm(1);
+  rig.add(leftArm, rightArm);
+  camera.add(rig);
+
+  let phase = 0;
+
+  function update(isMoving, isSprinting, delta, visible) {
+    rig.visible = visible;
+    if (!visible) return;
+    if (isMoving) {
+      phase += delta * (isSprinting ? 12.5 : 8.5);
+      const bobY = Math.sin(phase * 2) * 0.018;
+      const swingZ = Math.sin(phase) * 0.045;
+      leftArm.position.y = -0.29 + bobY;
+      rightArm.position.y = -0.29 - bobY;
+      leftArm.position.z = -0.44 + swingZ;
+      rightArm.position.z = -0.44 - swingZ;
+    } else {
+      leftArm.position.y += (-0.29 - leftArm.position.y) * 0.2;
+      rightArm.position.y += (-0.29 - rightArm.position.y) * 0.2;
+      leftArm.position.z += (-0.44 - leftArm.position.z) * 0.2;
+      rightArm.position.z += (-0.44 - rightArm.position.z) * 0.2;
+    }
+  }
+
+  return { rig, update };
+}

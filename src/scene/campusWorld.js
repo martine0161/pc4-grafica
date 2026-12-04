@@ -231,25 +231,20 @@ export function buildCampusWorld(scene, colliders, envController) {
     world.add(pier);
   }
 
-  // Bridge glass/steel safety railings
+  // Bridge glass/steel safety railings:
+  // North railing spans full bridge; south railing ONLY spans between the two ramps (x: -36.0..-30.3)
+  // so both the Estación UNI ramp entry and the Puerta 4 exit ramp are 100% open.
   const railMetalMat = createMetalPbrMaterial(0x334155, 4, 1);
-  for (const rz of [-29.05, -25.95]) {
-    const spanRail = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.05, 0.08), glassBarrierMat);
-    spanRail.position.set(-33.8, 5.1, rz);
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 0.12), railMetalMat);
-    topBar.position.set(-33.8, 5.65, rz);
-    world.add(spanRail, topBar);
-  }
+  const northRail = new THREE.Mesh(new THREE.BoxGeometry(11.6, 1.05, 0.08), glassBarrierMat);
+  northRail.position.set(-33.8, 5.1, -29.05);
+  const northTop = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.08, 0.12), railMetalMat);
+  northTop.position.set(-33.8, 5.65, -29.05);
 
-  const bridgeWelcomeSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.4, 0.85),
-    new THREE.MeshBasicMaterial({
-      map: createPlaqueTexture('PUENTE PEATONAL UNI', 'Ingreso Directo a Puerta N° 4', '#1e4631', '#facc15'),
-    })
-  );
-  bridgeWelcomeSign.position.set(-29.5, 6.2, -27.5);
-  bridgeWelcomeSign.rotation.y = -Math.PI / 2;
-  world.add(bridgeWelcomeSign);
+  const southRail = new THREE.Mesh(new THREE.BoxGeometry(5.7, 1.05, 0.08), glassBarrierMat);
+  southRail.position.set(-33.15, 5.1, -25.95);
+  const southTop = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.08, 0.12), railMetalMat);
+  southTop.position.set(-33.15, 5.65, -25.95);
+  world.add(northRail, northTop, southRail, southTop);
 
   // --- ESTACIÓN HONORIO DELGADO DEL METROPOLITANO (Puerta 5, x = -38, z = -93..-71) ---
   const honorioDeck = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.35, 22.0), stationTileMat);

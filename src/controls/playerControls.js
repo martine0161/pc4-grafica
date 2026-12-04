@@ -12,7 +12,7 @@ export function getGroundHeight(x, z) {
  * First-person controls supporting BOTH PointerLock (mouse look) AND
  * fallback drag-to-look + WASD movement when PointerLock is unavailable/unlocked.
  */
-export function createPlayerControls(camera, domElement, colliders, avatar = null) {
+export function createPlayerControls(camera, domElement, colliders, avatar = null, fpHands = null) {
   const controls = new PointerLockControls(camera, domElement);
   const moveState = { forward: false, backward: false, left: false, right: false, sprint: false };
   const direction = new THREE.Vector3();
@@ -24,7 +24,7 @@ export function createPlayerControls(camera, domElement, colliders, avatar = nul
   let exploring = false;
   let riding = false;
   let dragging = false;
-  let thirdPerson = true;
+  let thirdPerson = false;
   let lastMouseX = 0;
   let lastMouseY = 0;
   let verticalVel = 0;
@@ -118,6 +118,7 @@ export function createPlayerControls(camera, domElement, colliders, avatar = nul
   function setRiding(active) {
     riding = active;
     if (avatar && active) avatar.root.visible = false;
+    if (fpHands && active) fpHands.rig.visible = false;
   }
 
   function toggleCameraView() {
@@ -154,6 +155,9 @@ export function createPlayerControls(camera, domElement, colliders, avatar = nul
         delta,
         thirdPerson && !riding
       );
+    }
+    if (fpHands) {
+      fpHands.update(isMoving, moveState.sprint, delta, !thirdPerson && !riding);
     }
 
     if (thirdPerson) {
