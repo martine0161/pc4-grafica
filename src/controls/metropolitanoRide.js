@@ -156,8 +156,8 @@ export function createMetropolitanoRide(scene, camera, player, sfx, onStatusChan
       bus.position.z = STATION_UNI_Z;
       bus.rotation.y = 0;
       player.teleportTo({
-        position: [-37.6, 2.0, STATION_UNI_Z],
-        lookAt: [-37.6, 2.4, -27.5],
+        position: [-38.0, 2.0, -15.5],
+        lookAt: [-38.0, 2.4, -26.0],
       });
     } else {
       state = 'docked_honorio';

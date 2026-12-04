@@ -20,18 +20,18 @@ export const PERIMETER_WALL_X = -26.0;
 
 export const PEDESTRIAN_BRIDGE = {
   deckY: 4.6,
-  spanXMin: -36.5,
+  spanXMin: -40.5,
   spanXMax: -28.4,
-  spanZMin: -29.1,
-  spanZMax: -25.9,
-  stationRampZStart: -23.0,
-  stationRampZEnd: -27.5,
-  // Sidewalk ramp runs parallel to the perimeter wall (x: -30.2..-28.4, z: -25.9..-18.0)
+  spanZMin: -29.2,
+  spanZMax: -25.8,
+  stationRampZStart: -19.0,
+  stationRampZEnd: -26.0,
+  // Sidewalk ramp runs parallel to the perimeter wall (x: -30.2..-28.4, z: -25.8..-17.8)
   // leaving a spacious 2.4m flat sidewalk (x: -28.4..-26.0) straight into Puerta 4.
   sidewalkRampXMin: -30.2,
   sidewalkRampXMax: -28.4,
-  sidewalkRampZStart: -25.9,
-  sidewalkRampZEnd: -18.0,
+  sidewalkRampZStart: -25.8,
+  sidewalkRampZEnd: -17.8,
 };
 
 /**
@@ -52,18 +52,26 @@ export function getBlueprintGroundHeight(x, z, museumFloorY) {
 
   const uSt = METRO_STATIONS.uni;
   const br = PEDESTRIAN_BRIDGE;
-  if (x >= uSt.xMin && x <= uSt.xMax && z >= uSt.zMin && z <= uSt.zMax) {
-    if (z <= br.stationRampZStart && z >= -29.0 && x >= -39.5 && x <= -35.8) {
-      if (z <= -26.5 && x >= -37.2) return br.deckY;
-      const t = THREE.MathUtils.clamp((br.stationRampZStart - z) / (br.stationRampZStart - br.stationRampZEnd), 0, 1);
-      return uSt.platformY + t * (br.deckY - uSt.platformY);
-    }
-    return uSt.platformY;
-  }
 
-  // Flat span over Av. Túpac Amaru + landing at sidewalk
+  // Flat bridge deck + west landing over Estación UNI (checked BEFORE station platform to avoid drops)
   if (z >= br.spanZMin && z <= br.spanZMax && x >= br.spanXMin && x <= br.spanXMax) {
     return br.deckY;
+  }
+
+  // Estación UNI platform & gentle 7m north ramp (z: -19.0 -> -26.0, full platform width)
+  if (x >= uSt.xMin && x <= uSt.xMax && z >= uSt.zMin && z <= uSt.zMax) {
+    if (z <= br.stationRampZStart && z >= br.stationRampZEnd) {
+      const t = THREE.MathUtils.clamp(
+        (br.stationRampZStart - z) / (br.stationRampZStart - br.stationRampZEnd),
+        0,
+        1
+      );
+      return uSt.platformY + t * (br.deckY - uSt.platformY);
+    }
+    if (z < br.stationRampZEnd) {
+      return br.deckY;
+    }
+    return uSt.platformY;
   }
 
   // Sidewalk ramp descending south along the wall to y = 0 near Puerta 4
@@ -73,7 +81,11 @@ export function getBlueprintGroundHeight(x, z, museumFloorY) {
     z > br.sidewalkRampZStart &&
     z <= br.sidewalkRampZEnd
   ) {
-    const t = THREE.MathUtils.clamp((br.sidewalkRampZEnd - z) / (br.sidewalkRampZEnd - br.sidewalkRampZStart), 0, 1);
+    const t = THREE.MathUtils.clamp(
+      (br.sidewalkRampZEnd - z) / (br.sidewalkRampZEnd - br.sidewalkRampZStart),
+      0,
+      1
+    );
     return t * br.deckY;
   }
 

@@ -143,12 +143,13 @@ export function buildCampusWorld(scene, colliders, envController) {
     world.add(strip);
   }
 
-  const stationRoof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.22, 22.4), stationMetalMat);
-  stationRoof.position.set(-38.0, 3.85, -22.0);
+  // Canopy covers the south boarding zone (z: -18.5..-10.8) so the north ramp rises cleanly in open air
+  const stationRoof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.22, 8.2), stationMetalMat);
+  stationRoof.position.set(-38.0, 3.85, -14.8);
   stationRoof.castShadow = true;
   world.add(stationRoof);
 
-  for (const sz of [-31, -24, -17, -12]) {
+  for (const sz of [-18.2, -14.8, -11.4]) {
     for (const sx of [-40.1, -35.9]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), stationMetalMat);
       post.position.set(sx, 2.0, sz);
@@ -163,47 +164,52 @@ export function buildCampusWorld(scene, colliders, envController) {
       map: createPlaqueTexture('ESTACIÓN UNI — METROPOLITANO', 'Av. Túpac Amaru · Conexión Puerta 4', '#1e3a8a', '#facc15'),
     })
   );
-  stationSign.position.set(-35.25, 3.85, -18.0);
+  stationSign.position.set(-35.25, 3.85, -14.8);
   stationSign.rotation.y = Math.PI / 2;
   const stationSignInner = stationSign.clone();
-  stationSignInner.position.set(-38.0, 3.55, -22.8);
+  stationSignInner.position.set(-38.0, 3.55, -18.4);
   stationSignInner.rotation.y = 0;
   world.add(stationSign, stationSignInner);
 
-  // Turnstiles (molinetes) on station platform at z = -22.2 (with open center walkway)
+  // Turnstiles (molinetes) on station platform at z = -17.6 (with wide open center walkway)
   const turnstileMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
-  for (const tx of [-39.6, -38.8, -37.2, -36.4]) {
-    const gateBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.95, 0.8), turnstileMat);
-    gateBox.position.set(tx, 0.82, -22.2);
+  for (const tx of [-39.7, -39.0, -37.0, -36.3]) {
+    const gateBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.95, 0.7), turnstileMat);
+    gateBox.position.set(tx, 0.82, -17.6);
     world.add(gateBox);
   }
 
-  // Station North Ramp (z: -23.0 -> -27.5, y: 0.35 -> 4.6) + Landing
-  const stationRampLen = Math.hypot(4.5, 4.25);
-  const stationRamp = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, stationRampLen), bridgeConcreteMat);
-  stationRamp.position.set(-38.0, 2.38, -25.25);
-  stationRamp.rotation.x = -Math.atan2(4.25, 4.5);
+  // Station North Ramp (z: -19.0 -> -26.0, y: 0.35 -> 4.6) with positive rotation.x so NORTH (-Z) is UP
+  const stationRampRun = PEDESTRIAN_BRIDGE.stationRampZStart - PEDESTRIAN_BRIDGE.stationRampZEnd; // 7.0
+  const stationRampRise = PEDESTRIAN_BRIDGE.deckY - 0.35; // 4.25
+  const stationRampLen = Math.hypot(stationRampRun, stationRampRise);
+  const stationRamp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.24, stationRampLen), bridgeConcreteMat);
+  stationRamp.name = 'stationRamp';
+  stationRamp.position.set(-38.0, 0.35 + stationRampRise / 2 - 0.12, -22.5);
+  stationRamp.rotation.x = Math.atan2(stationRampRise, stationRampRun);
   stationRamp.castShadow = true;
   stationRamp.receiveShadow = true;
   world.add(stationRamp);
 
-  const bridgeLanding = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.28, 3.2), bridgeConcreteMat);
-  bridgeLanding.position.set(-38.0, 4.46, -27.5);
+  const bridgeLanding = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.28, 3.4), bridgeConcreteMat);
+  bridgeLanding.position.set(-38.0, PEDESTRIAN_BRIDGE.deckY - 0.14, -27.5);
   world.add(bridgeLanding);
 
   // --- PUENTE PEATONAL METROPOLITANO OVER AV. TÚPAC AMARU (z = -27.5, y = 4.6m) ---
-  const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.32, 3.2), bridgeConcreteMat);
+  const bridgeSpan = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.32, 3.4), bridgeConcreteMat);
   bridgeSpan.position.set(-32.2, PEDESTRIAN_BRIDGE.deckY - 0.16, -27.5);
   bridgeSpan.castShadow = true;
   bridgeSpan.receiveShadow = true;
   world.add(bridgeSpan);
 
-  // Sidewalk Ramp parallel to perimeter wall (x: -29.3, z: -25.9 -> -18.0, y: 4.6 -> 0.0)
-  // Leaves a wide 2.4m flat sidewalk (x: -28.4..-26.0) straight into Puerta 4
-  const sidewalkRampLen = Math.hypot(7.9, PEDESTRIAN_BRIDGE.deckY);
+  // Sidewalk Ramp parallel to perimeter wall (x: -29.3, z: -25.8 -> -17.8, y: 4.6 -> 0.0)
+  // Positive rotation.x so NORTH (-Z) is UP (4.6m) and SOUTH (+Z) is DOWN (0.0m)
+  const eastRampRun = PEDESTRIAN_BRIDGE.sidewalkRampZEnd - PEDESTRIAN_BRIDGE.sidewalkRampZStart; // 8.0
+  const sidewalkRampLen = Math.hypot(eastRampRun, PEDESTRIAN_BRIDGE.deckY);
   const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.28, sidewalkRampLen), bridgeConcreteMat);
-  eastRamp.position.set(-29.3, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -21.95);
-  eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, 7.9);
+  eastRamp.name = 'eastRamp';
+  eastRamp.position.set(-29.3, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -21.8);
+  eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, eastRampRun);
   eastRamp.castShadow = true;
   eastRamp.receiveShadow = true;
   world.add(eastRamp);

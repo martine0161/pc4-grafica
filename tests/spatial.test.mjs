@@ -57,16 +57,16 @@ test('getGroundHeight covers Metropolitano stations, bridge ramps, and museum fl
   assert.equal(getGroundHeight(-38, -82), 0.35);
   assert.equal(getGroundHeight(-38, -16), 0.35);
 
-  // Ramp up from Estación UNI to Puente Peatonal
-  const midStationRamp = getGroundHeight(-38, -25.75);
-  assert.ok(midStationRamp > 1.0 && midStationRamp < 4.5, `Expected ramp height, got ${midStationRamp}`);
+  // Ramp up from Estación UNI to Puente Peatonal (z: -19.0 -> -26.0)
+  const midStationRamp = getGroundHeight(-38, -22.5);
+  assert.ok(midStationRamp > 1.8 && midStationRamp < 3.2, `Expected ramp height, got ${midStationRamp}`);
 
   // Puente Peatonal flat span over Av. Túpac Amaru
   assert.equal(getGroundHeight(-33, -27.5), 4.6);
 
-  // Sidewalk ramp descending south along wall (parallel to Puerta 4)
-  const midSidewalkRamp = getGroundHeight(-29.3, -21.95);
-  assert.ok(midSidewalkRamp > 1.0 && midSidewalkRamp < 4.5, `Expected sidewalk ramp height, got ${midSidewalkRamp}`);
+  // Sidewalk ramp descending south along wall (z: -25.8 -> -17.8)
+  const midSidewalkRamp = getGroundHeight(-29.3, -21.8);
+  assert.ok(midSidewalkRamp > 1.8 && midSidewalkRamp < 3.2, `Expected sidewalk ramp height, got ${midSidewalkRamp}`);
 
   // Puerta 4 threshold (x = -26.0) must be completely flat (y = 0) with no ramp overlap
   assert.equal(getGroundHeight(-26.0, -27.5), 0);
@@ -139,6 +139,56 @@ test('full walking path from Estación UNI -> bridge -> sidewalk ramp -> Puerta 
       const x = x1 + (x2 - x1) * t;
       const z = z1 + (z2 - z1) * t;
       assert.ok(!isPointBlocked(colliders, x, z), `Path blocked at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+    }
+  }
+});
+
+test('3D ramp meshes slope in the exact direction of getGroundHeight with zero vertical teleports', () => {
+  const { scene } = buildCampusForTest();
+  scene.updateMatrixWorld(true);
+
+  const checkRampSlope = (name, expectedSouthY, expectedNorthY) => {
+    const mesh = scene.getObjectByName(name);
+    assert.ok(mesh, `Ramp mesh "${name}" must exist in scene`);
+    const halfLen = mesh.geometry.parameters.depth / 2;
+    const southPt = new THREE.Vector3(0, 0.12, halfLen).applyMatrix4(mesh.matrixWorld);
+    const northPt = new THREE.Vector3(0, 0.12, -halfLen).applyMatrix4(mesh.matrixWorld);
+    assert.ok(
+      Math.abs(southPt.y - expectedSouthY) < 0.25,
+      `${name} south end Y=${southPt.y.toFixed(2)} must be near ${expectedSouthY}`
+    );
+    assert.ok(
+      Math.abs(northPt.y - expectedNorthY) < 0.25,
+      `${name} north end Y=${northPt.y.toFixed(2)} must be near ${expectedNorthY}`
+    );
+  };
+
+  checkRampSlope('stationRamp', 0.35, 4.6);
+  checkRampSlope('eastRamp', 0.0, 4.6);
+
+  // Verify continuous elevation along the full bridge crossing (no sudden drops/teleports)
+  const path = [
+    [-38.0, -15.5],
+    [-38.0, -27.5],
+    [-29.3, -27.5],
+    [-29.3, -17.5],
+  ];
+  let prevY = getGroundHeight(path[0][0], path[0][1]);
+  for (let i = 0; i < path.length - 1; i++) {
+    const [x1, z1] = path[i];
+    const [x2, z2] = path[i + 1];
+    const dist = Math.hypot(x2 - x1, z2 - z1);
+    const steps = Math.ceil(dist / 0.25);
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const x = x1 + (x2 - x1) * t;
+      const z = z1 + (z2 - z1) * t;
+      const y = getGroundHeight(x, z);
+      assert.ok(
+        Math.abs(y - prevY) < 0.35,
+        `Vertical teleport detected at (${x.toFixed(2)}, ${z.toFixed(2)}): ${prevY.toFixed(2)} -> ${y.toFixed(2)}`
+      );
+      prevY = y;
     }
   }
 });
