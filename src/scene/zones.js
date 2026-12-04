@@ -73,7 +73,7 @@ export const MUSEUM_ZONES = {
   biblioteca: {
     id: 'biblioteca',
     label: 'Biblioteca / Campus',
-    position: [-5.0, 1.65, -35.0],
-    lookAt: [18.0, 4.5, -35.0],
+    position: [4.0, 1.65, -39.0],
+    lookAt: [18.0, 2.5, -39.0],
   },
 };

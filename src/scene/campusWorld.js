@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {
+  createArchitecturalWindowMaterial,
   createAsphaltPbrMaterial,
   createBrickPbrMaterial,
   createCobblestonePbrMaterial,
@@ -9,12 +10,14 @@ import {
   createMetalPbrMaterial,
   createPlaqueTexture,
   createRockPbrMaterial,
+  createSmoothConcretePbrMaterial,
   createStuccoPbrMaterial,
   createTilePbrMaterial,
+  createTrackPbrMaterial,
   createWoodPbrMaterial,
 } from '../graphics/textures.js';
 import { placeNormalizedGltf } from '../graphics/modelLoader.js';
-import { CAMPUS_GATES, PEDESTRIAN_BRIDGE } from './campusBlueprint.js';
+import { CAMPUS_GATES, PEDESTRIAN_BRIDGE, PERIMETER_WALL_X } from './campusBlueprint.js';
 
 export const WORLD_BOUNDS = {
   minX: -43.0,
@@ -119,7 +122,7 @@ export function buildCampusWorld(scene, colliders, envController) {
   // --- ESTACIÓN UNI DEL METROPOLITANO (x = -38, z = -33..-11) ---
   const stationTileMat = createTilePbrMaterial(0xd6d9de, 2, 10);
   const stationMetalMat = createMetalPbrMaterial(0x1e3a8a, 2, 8);
-  const bridgeConcreteMat = createConcretePbrMaterial(0xc2c6cc, 4, 1);
+  const bridgeConcreteMat = createSmoothConcretePbrMaterial(0xcbd0d6, 4, 1);
   const glassBarrierMat = new THREE.MeshStandardMaterial({
     color: 0x93c5fd,
     transparent: true,
@@ -175,11 +178,11 @@ export function buildCampusWorld(scene, colliders, envController) {
     world.add(gateBox);
   }
 
-  // Station North Ramp (z: -24.0 -> -27.5, y: 0.35 -> 4.6) + Landing
-  const stationRampLen = Math.hypot(3.5, 4.25);
+  // Station North Ramp (z: -23.0 -> -27.5, y: 0.35 -> 4.6) + Landing
+  const stationRampLen = Math.hypot(4.5, 4.25);
   const stationRamp = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.24, stationRampLen), bridgeConcreteMat);
-  stationRamp.position.set(-38.0, 2.38, -25.75);
-  stationRamp.rotation.x = -Math.atan2(4.25, 3.5);
+  stationRamp.position.set(-38.0, 2.38, -25.25);
+  stationRamp.rotation.x = -Math.atan2(4.25, 4.5);
   stationRamp.castShadow = true;
   stationRamp.receiveShadow = true;
   world.add(stationRamp);
@@ -195,18 +198,28 @@ export function buildCampusWorld(scene, colliders, envController) {
   bridgeSpan.receiveShadow = true;
   world.add(bridgeSpan);
 
-  // Sidewalk Ramp parallel to perimeter wall (x: -29.4, z: -25.9 -> -20.0, y: 4.6 -> 0.0)
-  // Keeps flat sidewalk (x: -28.6..-27.6) and Puerta 4 (z: -31..-24) 100% unobstructed
-  const sidewalkRampLen = Math.hypot(5.9, PEDESTRIAN_BRIDGE.deckY);
-  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.28, sidewalkRampLen), bridgeConcreteMat);
-  eastRamp.position.set(-29.4, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -22.95);
-  eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, 5.9);
+  // Sidewalk Ramp parallel to perimeter wall (x: -29.3, z: -25.9 -> -18.0, y: 4.6 -> 0.0)
+  // Leaves a wide 2.4m flat sidewalk (x: -28.4..-26.0) straight into Puerta 4
+  const sidewalkRampLen = Math.hypot(7.9, PEDESTRIAN_BRIDGE.deckY);
+  const eastRamp = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.28, sidewalkRampLen), bridgeConcreteMat);
+  eastRamp.position.set(-29.3, PEDESTRIAN_BRIDGE.deckY / 2 - 0.14, -21.95);
+  eastRamp.rotation.x = Math.atan2(PEDESTRIAN_BRIDGE.deckY, 7.9);
   eastRamp.castShadow = true;
   eastRamp.receiveShadow = true;
   world.add(eastRamp);
 
+  // Paved UNI exterior sidewalk along Av. Túpac Amaru (x: -28.4..-26.0)
+  const extSidewalk = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.8, 146),
+    createTilePbrMaterial(0xdcd7cc, 2, 48)
+  );
+  extSidewalk.rotation.x = -Math.PI / 2;
+  extSidewalk.position.set(-27.2, 0.0, -22);
+  extSidewalk.receiveShadow = true;
+  world.add(extSidewalk);
+
   // Bridge piers (clear of BRT lanes x = -33.5 and -42.5)
-  for (const px of [-36.2, -29.4]) {
+  for (const px of [-36.2, -29.3]) {
     const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 4.5, 0.65), bridgeConcreteMat);
     pier.position.set(px, 2.25, -27.5);
     world.add(pier);
@@ -319,15 +332,70 @@ export function buildCampusWorld(scene, colliders, envController) {
     return { mesh: g, speed: tc.speed };
   });
 
-  // Textured Campus Sidewalk & Central Plaza (1K PBR Tiles)
+  // Textured Campus Sidewalk, Central Plaza & Internal Campus Road Network
   const plaza = new THREE.Mesh(
     new THREE.PlaneGeometry(18, 146),
     createTilePbrMaterial(0xe5dfd3, 6, 48)
   );
   plaza.rotation.x = -Math.PI / 2;
-  plaza.position.set(-18.5, -0.01, -22);
+  plaza.position.set(-17.2, -0.01, -22);
   plaza.receiveShadow = true;
   world.add(plaza);
+
+  // Internal Campus Asphalt Boulevards & East-West Connectors with Concrete Curbs
+  const campusRoadMat = createAsphaltPbrMaterial(2, 16);
+  const campusRoadEWMat = createAsphaltPbrMaterial(10, 2);
+  const curbMat = createSmoothConcretePbrMaterial(0xc8c5be, 8, 1);
+
+  const addCampusRoad = (x, z, w, d, ew = false) => {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ew ? campusRoadEWMat : campusRoadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(x, 0.005, z);
+    road.receiveShadow = true;
+    world.add(road);
+  };
+  // East-West Avenues: Puerta 4 -> Biblioteca -> Polideportivo (z=-27.5), Puerta 5 -> Estadio/FIGMM (z=-63), South Comedor/FAUA (z=26)
+  addCampusRoad(12, -27.5, 76, 5.2, true);
+  addCampusRoad(14, -63.0, 78, 5.0, true);
+  addCampusRoad(16, 26.0, 74, 5.0, true);
+  // North-South Connector behind Pabellón Central / Biblioteca (x = 44)
+  addCampusRoad(44, -18.0, 5.0, 118, false);
+
+  // Textured pedestrian plaza around Biblioteca Central & Estadio UNI
+  const biblioPlaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 24),
+    createTilePbrMaterial(0xe2ddd2, 6, 6)
+  );
+  biblioPlaza.rotation.x = -Math.PI / 2;
+  biblioPlaza.position.set(14, 0.006, -36);
+  biblioPlaza.receiveShadow = true;
+  world.add(biblioPlaza);
+
+  const p4Plaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(18, 15),
+    createTilePbrMaterial(0xe6e0d4, 5, 4)
+  );
+  p4Plaza.rotation.x = -Math.PI / 2;
+  p4Plaza.position.set(-16, 0.006, -27.5);
+  p4Plaza.receiveShadow = true;
+  world.add(p4Plaza);
+
+  // Decorative Green Gardens along campus boulevards
+  const gardenMat = createGrassPbrMaterial(4, 3);
+  for (const [gx, gz, gw, gd] of [
+    [2, -46, 12, 10],
+    [2, -16, 10, 6],
+    [2, 34, 10, 10],
+    [-4, -76, 8, 18],
+  ]) {
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(gw, gd), gardenMat);
+    lawn.rotation.x = -Math.PI / 2;
+    lawn.position.set(gx, 0.008, gz);
+    lawn.receiveShadow = true;
+    const border = new THREE.Mesh(new THREE.BoxGeometry(gw + 0.3, 0.14, gd + 0.3), curbMat);
+    border.position.set(gx, 0.02, gz);
+    world.add(border, lawn);
+  }
 
   // Yellow parking curbs + Parked Cars in front of Pabellón Central
   const yellowCurbMat = new THREE.MeshStandardMaterial({ color: 0xd9a926, roughness: 0.6 });
@@ -353,7 +421,7 @@ export function buildCampusWorld(scene, colliders, envController) {
     addCollider(pc.x, pc.z, 2.2, 1.1);
   }
 
-  // --- PERIMETER WALL & GATES (x = -27.2) ---
+  // --- PERIMETER WALL & GATES (x = PERIMETER_WALL_X = -26.0) ---
   const wallTerracotta = createStuccoPbrMaterial(0x8e4741, 6, 1);
   const blackIron = new THREE.MeshStandardMaterial({ color: 0x1c1f26, metalness: 0.75, roughness: 0.35 });
 
@@ -363,23 +431,23 @@ export function buildCampusWorld(scene, colliders, envController) {
     if (isGate) {
       for (const pz of [zStart, zEnd]) {
         const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.7, 3.4, 0.7), wallTerracotta);
-        pillar.position.set(-27.2, 1.7, pz);
+        pillar.position.set(PERIMETER_WALL_X, 1.7, pz);
         world.add(pillar);
-        addCollider(-27.2, pz, 0.5, 0.5);
+        addCollider(PERIMETER_WALL_X, pz, 0.5, 0.5);
       }
       for (const pz of [zStart + 0.9, zEnd - 0.9]) {
         for (let b = -0.5; b <= 0.5; b += 0.25) {
           const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.8, 6), blackIron);
-          bar.position.set(-27.2, 1.4, pz + b);
+          bar.position.set(PERIMETER_WALL_X, 1.4, pz + b);
           world.add(bar);
         }
       }
     } else {
       const seg = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.9, len), wallTerracotta);
-      seg.position.set(-27.2, 1.45, zMid);
+      seg.position.set(PERIMETER_WALL_X, 1.45, zMid);
       seg.castShadow = true;
       world.add(seg);
-      addCollider(-27.2, zMid, 0.4, len / 2);
+      addCollider(PERIMETER_WALL_X, zMid, 0.4, len / 2);
     }
   };
 
@@ -398,13 +466,13 @@ export function buildCampusWorld(scene, colliders, envController) {
       new THREE.PlaneGeometry(5.6, 1.1),
       new THREE.MeshBasicMaterial({ map: createPlaqueTexture(title, sub, '#1e4631', '#e6e8ea') })
     );
-    sign.position.set(-27.0, 3.9, z);
+    sign.position.set(PERIMETER_WALL_X + 0.2, 3.9, z);
     sign.rotation.y = Math.PI / 2;
     world.add(sign);
 
     const signBack = sign.clone();
     signBack.rotation.y = -Math.PI / 2;
-    signBack.position.x = -27.4;
+    signBack.position.x = PERIMETER_WALL_X - 0.2;
     world.add(signBack);
   };
   for (const gate of CAMPUS_GATES) {
@@ -412,75 +480,75 @@ export function buildCampusWorld(scene, colliders, envController) {
   }
 
   const booth = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.7, 2.4), wallTerracotta);
-  booth.position.set(-25.5, 1.35, 36.2);
+  booth.position.set(-24.2, 1.35, 36.2);
   const boothWin = new THREE.Mesh(
     new THREE.PlaneGeometry(1.4, 1.0),
-    new THREE.MeshStandardMaterial({ color: 0x22303c, metalness: 0.6, roughness: 0.2 })
+    createArchitecturalWindowMaterial()
   );
-  boothWin.position.set(-26.72, 1.65, 36.2);
+  boothWin.position.set(-25.42, 1.65, 36.2);
   boothWin.rotation.y = -Math.PI / 2;
   world.add(booth, boothWin);
-  addCollider(-25.5, 36.2, 1.3, 1.3);
+  addCollider(-24.2, 36.2, 1.3, 1.3);
 
-  // --- CEPS-UNI & GRAN TEATRO UNI & INFOUNI ---
+  // --- CEPS-UNI (shifted north to z = -46 for spacious Puerta 4 plaza) & GRAN TEATRO UNI ---
   const cepsOchre = createStuccoPbrMaterial(0xc4ad77, 3, 3);
-  const cepsGlass = new THREE.MeshStandardMaterial({ color: 0x2a3640, metalness: 0.6, roughness: 0.25 });
+  const cepsGlass = createArchitecturalWindowMaterial();
   const cepsMain = new THREE.Mesh(new THREE.BoxGeometry(12, 13.5, 13), cepsOchre);
-  cepsMain.position.set(-18, 6.75, -40);
+  cepsMain.position.set(-16, 6.75, -46);
   cepsMain.castShadow = true;
   world.add(cepsMain);
 
   const cepsEntry = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, 5.2), wallTerracotta);
-  cepsEntry.position.set(-24.05, 2.1, -36.5);
+  cepsEntry.position.set(-22.05, 2.1, -42.5);
   world.add(cepsEntry);
 
   for (let floor = 0; floor < 3; floor++) {
     const wy = 4.2 + floor * 3.1;
-    for (const wz of [-43.5, -40.5, -37.5]) {
+    for (const wz of [-49.5, -46.5, -43.5]) {
       const win = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.8), cepsGlass);
-      win.position.set(-24.04, wy, wz);
+      win.position.set(-22.04, wy, wz);
       win.rotation.y = -Math.PI / 2;
       world.add(win);
     }
-    for (const wx of [-21.5, -18.0, -14.5]) {
+    for (const wx of [-19.5, -16.0, -12.5]) {
       const winS = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.8), cepsGlass);
-      winS.position.set(wx, wy, -33.46);
+      winS.position.set(wx, wy, -39.46);
       world.add(winS);
     }
   }
 
   const cepsTower = new THREE.Mesh(new THREE.BoxGeometry(6.0, 14, 7.5), cepsGlass);
-  cepsTower.position.set(-18, 7, -49.5);
+  cepsTower.position.set(-16, 7, -55.5);
   const cepsSign = new THREE.Mesh(
     new THREE.PlaneGeometry(5.2, 1.4),
     new THREE.MeshBasicMaterial({
       map: createPlaqueTexture('CEPS - UNI', 'Centro de Extensión y Proyección Social', '#b8a26d', '#1e2024'),
     })
   );
-  cepsSign.position.set(-24.06, 11.4, -40);
+  cepsSign.position.set(-22.06, 11.4, -46);
   cepsSign.rotation.y = -Math.PI / 2;
   world.add(cepsTower, cepsSign);
-  addCollider(-18, -43, 6.5, 11);
+  addCollider(-16, -49, 6.5, 11);
 
-  const teatroMat = createConcretePbrMaterial(0xd5d0c5, 3, 2);
-  const teatro = new THREE.Mesh(new THREE.BoxGeometry(13, 10.5, 14), teatroMat);
-  teatro.position.set(-17, 5.25, -17.5);
+  const teatroMat = createSmoothConcretePbrMaterial(0xdcd7cc, 3, 2);
+  const teatro = new THREE.Mesh(new THREE.BoxGeometry(11, 10.0, 10), teatroMat);
+  teatro.position.set(-15, 5.0, -15.5);
   teatro.castShadow = true;
   const teatroCanopy = new THREE.Mesh(
-    new THREE.BoxGeometry(2.5, 0.5, 10),
-    new THREE.MeshStandardMaterial({ color: 0x741e1c, roughness: 0.5 })
+    new THREE.BoxGeometry(2.5, 0.5, 7.5),
+    createStuccoPbrMaterial(0x741e1c, 2, 1)
   );
-  teatroCanopy.position.set(-24.2, 3.8, -17.5);
+  teatroCanopy.position.set(-21.2, 3.8, -15.5);
   const teatroSign = new THREE.Mesh(
     new THREE.PlaneGeometry(6.4, 1.4),
     new THREE.MeshBasicMaterial({
       map: createPlaqueTexture('GRAN TEATRO UNI', 'Centro Cultural de la UNI', '#741e1c', '#dfd7c2'),
     })
   );
-  teatroSign.position.set(-23.55, 7.4, -17.5);
+  teatroSign.position.set(-20.55, 7.2, -15.5);
   teatroSign.rotation.y = -Math.PI / 2;
   world.add(teatro, teatroCanopy, teatroSign);
-  addCollider(-17, -17.5, 6.8, 7.3);
+  addCollider(-15, -15.5, 5.8, 5.3);
 
   const infouniMat = createBrickPbrMaterial(0xc07a64, 3, 2);
   const infouni = new THREE.Mesh(new THREE.BoxGeometry(10, 7.5, 11), infouniMat);
@@ -775,79 +843,169 @@ export function buildCampusWorld(scene, colliders, envController) {
     nightLights.push(pt);
   }
 
-  // --- FACULTIES FIQT & FIM WITH DISTINCT 1K PBR MATERIALS & WINDOWS ---
-  const fiqtMat = createConcretePbrMaterial(0xcfd3d8, 4, 2);
+  // --- FACULTIES & ARCHITECTURAL CAMPUS BUILDINGS (with plinths, cornices, pilasters & porticos) ---
+  const fiqtMat = createSmoothConcretePbrMaterial(0xd0d4da, 4, 2);
   const fimMat = createBrickPbrMaterial(0xb87b64, 4, 2);
+  const plinthMat = createSmoothConcretePbrMaterial(0x7c8088, 6, 1);
+  const corniceMat = createSmoothConcretePbrMaterial(0xe5e2da, 6, 1);
+  const canopyAccentMat = createStuccoPbrMaterial(0x741e1c, 2, 1);
 
   const addFacultyBlock = ({ x, z, w, h, d, mat, title, sub, signBg = '#1f2937', signFg = '#c9a24d', faceWest = true }) => {
+    // Base architectural plinth
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.9, d + 0.5), plinthMat);
+    plinth.position.set(x, 0.45, z);
+    plinth.receiveShadow = true;
+
     const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     block.position.set(x, h / 2, z);
     block.castShadow = true;
     block.receiveShadow = true;
-    world.add(block);
 
-    const winX = faceWest ? x - w / 2 - 0.04 : x + w / 2 + 0.04;
+    // Rooftop cornice parapet
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, 0.5, d + 0.45), corniceMat);
+    cornice.position.set(x, h + 0.2, z);
+    world.add(plinth, block, cornice);
+
+    const sideSign = faceWest ? -1 : 1;
+    const winX = x + sideSign * (w / 2 + 0.04);
     const winRot = faceWest ? -Math.PI / 2 : Math.PI / 2;
+
+    // Ground-floor entrance portico + glass doors
+    const portico = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 4.4), canopyAccentMat);
+    portico.position.set(x + sideSign * (w / 2 + 0.8), 3.3, z);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.8), cepsGlass);
+    door.position.set(x + sideSign * (w / 2 + 0.06), 1.5, z);
+    door.rotation.y = winRot;
+    world.add(portico, door);
+
+    // Framed glass windows + vertical pilasters
     for (let row = 0; row < 2; row++) {
-      const wy = 2.6 + row * 2.8;
-      for (let wz = z - d / 2 + 2.5; wz <= z + d / 2 - 2.5; wz += 3.2) {
-        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.6), cepsGlass);
+      const wy = 2.8 + row * 2.8;
+      for (let wz = z - d / 2 + 2.4; wz <= z + d / 2 - 2.4; wz += 3.2) {
+        if (row === 0 && Math.abs(wz - z) < 2.2) continue;
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.7), cepsGlass);
         win.position.set(winX, wy, wz);
         win.rotation.y = winRot;
         world.add(win);
       }
+    }
+    for (let pz = z - d / 2 + 0.8; pz <= z + d / 2 - 0.8; pz += 3.2) {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.28, h, 0.35), corniceMat);
+      pil.position.set(x + sideSign * (w / 2 + 0.08), h / 2, pz);
+      world.add(pil);
     }
 
     const sign = new THREE.Mesh(
       new THREE.PlaneGeometry(8.5, 1.4),
       new THREE.MeshBasicMaterial({ map: createPlaqueTexture(title, sub, signBg, signFg) })
     );
-    sign.position.set(faceWest ? x - w / 2 - 0.1 : x + w / 2 + 0.1, h - 1.6, z);
+    sign.position.set(x + sideSign * (w / 2 + 0.14), h - 1.3, z);
     sign.rotation.y = winRot;
     world.add(sign);
-    addCollider(x, z, w / 2 + 0.2, d / 2 + 0.2);
+    addCollider(x, z, w / 2 + 0.25, d / 2 + 0.25);
   };
 
   addFacultyBlock({
-    x: 57,
+    x: 60,
     z: -12,
-    w: 18,
+    w: 16,
     h: 8.5,
-    d: 22,
+    d: 20,
     mat: fiqtMat,
     title: 'FAC. ING. QUÍMICA Y TEXTIL',
     sub: 'FIQT — UNI',
   });
   addFacultyBlock({
-    x: 57,
+    x: 60,
     z: 22,
-    w: 18,
+    w: 16,
     h: 8.5,
-    d: 22,
+    d: 20,
     mat: fimMat,
     title: 'FAC. ING. MECÁNICA / LAB 04',
     sub: 'FIM — UNI',
   });
 
-  // --- EXPANDED UNI CAMPUS: BIBLIOTECA CENTRAL (BCUNI), COMEDOR, FAUA & POLIDEPORTIVO ---
-  const bcuniMat = createConcretePbrMaterial(0xc5c2b8, 4, 2);
-  addFacultyBlock({
-    x: 18,
-    z: -35,
-    w: 16,
-    h: 9.5,
-    d: 14,
-    mat: bcuniMat,
-    title: 'BIBLIOTECA CENTRAL UNI',
-    sub: 'BCUNI · Salas de Lectura e Investigación',
-    signBg: '#1e3a8a',
-    signFg: '#f8fafc',
-  });
+  // --- ENTERABLE BIBLIOTECA CENTRAL UNI (BCUNI) at x = 18, z = -39 ---
+  const bcuniMat = createSmoothConcretePbrMaterial(0xd5d2c9, 4, 2);
+  const bibX = 18;
+  const bibZ = -39;
+  const bibW = 16;
+  const bibD = 14;
+  const bibH = 6.5;
+
+  const bibFloor = new THREE.Mesh(new THREE.PlaneGeometry(bibW - 0.4, bibD - 0.4), createTilePbrMaterial(0xeae6dc, 5, 4));
+  bibFloor.rotation.x = -Math.PI / 2;
+  bibFloor.position.set(bibX, 0.03, bibZ);
+  bibFloor.receiveShadow = true;
+  const bibRoof = new THREE.Mesh(new THREE.BoxGeometry(bibW + 0.6, 0.5, bibD + 0.6), corniceMat);
+  bibRoof.position.set(bibX, bibH + 0.25, bibZ);
+  world.add(bibFloor, bibRoof);
+
+  // Hollow perimeter walls (North, South, East, and West split with 3.6m open entrance)
+  const addBibWall = (wx, wz, ww, wd) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(ww, bibH, wd), bcuniMat);
+    m.position.set(wx, bibH / 2, wz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    world.add(m);
+    addCollider(wx, wz, ww / 2 + 0.15, wd / 2 + 0.15);
+  };
+  addBibWall(bibX, bibZ - bibD / 2, bibW, 0.4); // North wall
+  addBibWall(bibX, bibZ + bibD / 2, bibW, 0.4); // South wall
+  addBibWall(bibX + bibW / 2, bibZ, 0.4, bibD); // East wall
+  addBibWall(bibX - bibW / 2, bibZ - 4.4, 0.4, 5.2); // West wall north segment
+  addBibWall(bibX - bibW / 2, bibZ + 4.4, 0.4, 5.2); // West wall south segment
+
+  const bibHeader = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.8, 3.8), bcuniMat);
+  bibHeader.position.set(bibX - bibW / 2, 5.1, bibZ);
+  const bibCanopy = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.35, 5.2), createMetalPbrMaterial(0x1e3a8a, 2, 1));
+  bibCanopy.position.set(bibX - bibW / 2 - 1.1, 3.8, bibZ);
+  const bibSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(8.5, 1.35),
+    new THREE.MeshBasicMaterial({
+      map: createPlaqueTexture('BIBLIOTECA CENTRAL UNI', 'BCUNI · Ingreso Libre · Salas de Lectura', '#1e3a8a', '#f8fafc'),
+    })
+  );
+  bibSign.position.set(bibX - bibW / 2 - 0.28, 5.5, bibZ);
+  bibSign.rotation.y = -Math.PI / 2;
+  world.add(bibHeader, bibCanopy, bibSign);
+
+  // Biblioteca Interior: Wooden study tables, colorful bookshelves & warm ceiling lights
+  const bibTableMat = createWoodPbrMaterial(0x9a6b44, 2, 1);
+  const bookColors = [0x991b1b, 0x1e3a8a, 0x166534, 0xb45309, 0x4c1d95];
+  for (const tz of [bibZ - 3.2, bibZ + 3.2]) {
+    for (const tx of [bibX - 2.2, bibX + 2.4]) {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.2), bibTableMat);
+      top.position.set(tx, 0.78, tz);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.75, 0.8), plinthMat);
+      leg.position.set(tx, 0.38, tz);
+      world.add(top, leg);
+    }
+  }
+  for (let b = 0; b < 3; b++) {
+    const sx = bibX + 6.4;
+    const sz = bibZ - 4.0 + b * 4.0;
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2.6, 2.8), bibTableMat);
+    shelf.position.set(sx, 1.3, sz);
+    world.add(shelf);
+    for (let r = 0; r < 3; r++) {
+      const bookRow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.32, 2.4),
+        new THREE.MeshStandardMaterial({ color: bookColors[(b + r) % bookColors.length], roughness: 0.7 })
+      );
+      bookRow.position.set(sx - 0.16, 0.65 + r * 0.7, sz);
+      world.add(bookRow);
+    }
+  }
+  const bibLight = new THREE.PointLight(0xfff4dc, 14, 18, 1.5);
+  bibLight.position.set(bibX, 5.4, bibZ);
+  world.add(bibLight);
 
   const comedorMat = createBrickPbrMaterial(0xb9745e, 4, 2);
   addFacultyBlock({
     x: 16,
-    z: 34,
+    z: 36,
     w: 15,
     h: 6.5,
     d: 12,
@@ -872,34 +1030,34 @@ export function buildCampusWorld(scene, colliders, envController) {
     signFg: '#e2e8f0',
   });
 
-  // Losa Deportiva / Polideportivo UNI (x = 46, z = -38)
+  // Losa Deportiva / Polideportivo UNI (x = 58, z = -39, textured concrete court + lines + goals)
   const courtFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(22, 14),
-    new THREE.MeshStandardMaterial({ color: 0x1d6f42, roughness: 0.85 })
+    createSmoothConcretePbrMaterial(0x2a7a4b, 4, 3)
   );
   courtFloor.rotation.x = -Math.PI / 2;
-  courtFloor.position.set(46, 0.01, -38);
+  courtFloor.position.set(58, 0.01, -39);
   courtFloor.receiveShadow = true;
   world.add(courtFloor);
 
   const courtLineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
   const courtBorderN = new THREE.Mesh(new THREE.PlaneGeometry(21.6, 0.14), courtLineMat);
   courtBorderN.rotation.x = -Math.PI / 2;
-  courtBorderN.position.set(46, 0.02, -44.8);
+  courtBorderN.position.set(58, 0.02, -45.8);
   const courtBorderS = courtBorderN.clone();
-  courtBorderS.position.z = -31.2;
+  courtBorderS.position.z = -32.2;
   const courtCenterLine = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 13.6), courtLineMat);
   courtCenterLine.rotation.x = -Math.PI / 2;
-  courtCenterLine.position.set(46, 0.02, -38);
+  courtCenterLine.position.set(58, 0.02, -39);
   world.add(courtBorderN, courtBorderS, courtCenterLine);
 
   const goalMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4, roughness: 0.4 });
-  for (const gx of [35.4, 56.6]) {
+  for (const gx of [47.4, 68.6]) {
     const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 8), goalMat);
     crossbar.rotation.x = Math.PI / 2;
-    crossbar.position.set(gx, 2.0, -38);
+    crossbar.position.set(gx, 2.0, -39);
     world.add(crossbar);
-    for (const gz of [-39.6, -36.4]) {
+    for (const gz of [-40.6, -37.4]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.0, 8), goalMat);
       post.position.set(gx, 1.0, gz);
       world.add(post);
@@ -907,13 +1065,13 @@ export function buildCampusWorld(scene, colliders, envController) {
   }
 
   // --- NORTH CAMPUS (PUERTA 5 → PUERTA 4): ESTADIO UNI, ADMISIÓN, FIGMM & FIA ---
-  const admisionMat = createBrickPbrMaterial(0xb46d58, 3, 2, false);
+  const admisionMat = createBrickPbrMaterial(0xb46d58, 3, 2);
   addFacultyBlock({
-    x: -16,
-    z: -64,
+    x: -14,
+    z: -68,
     w: 12,
     h: 7.0,
-    d: 14,
+    d: 12,
     mat: admisionMat,
     title: 'ADMISIÓN UNI — OCAD',
     sub: 'Oficina Central de Admisión',
@@ -921,13 +1079,13 @@ export function buildCampusWorld(scene, colliders, envController) {
     signFg: '#f8fafc',
   });
 
-  const figmmMat = createConcretePbrMaterial(0xc8c5bc, 4, 2);
+  const figmmMat = createSmoothConcretePbrMaterial(0xc8c5bc, 4, 2);
   addFacultyBlock({
-    x: 36,
-    z: -58,
+    x: 42,
+    z: -62,
     w: 18,
     h: 8.5,
-    d: 16,
+    d: 15,
     mat: figmmMat,
     title: 'FIGMM — UNI',
     sub: 'Fac. Ing. Geológica, Minera y Metalúrgica',
@@ -936,36 +1094,119 @@ export function buildCampusWorld(scene, colliders, envController) {
   const fiaMat = createStuccoPbrMaterial(0xdcd6c8, 3, 2);
   addFacultyBlock({
     x: 18,
-    z: -19,
+    z: -18,
     w: 14,
     h: 7.5,
-    d: 12,
+    d: 11,
     mat: fiaMat,
     title: 'FIA — ING. AMBIENTAL',
     sub: 'Facultad de Ingeniería Ambiental — UNI',
   });
 
-  // Estadio UNI (x = 12, z = -76)
-  const trackMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.9 });
-  const pitchMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.92 });
-  const stadiumTrack = new THREE.Mesh(new THREE.BoxGeometry(32, 0.08, 22), trackMat);
-  stadiumTrack.position.set(12, 0.04, -76);
+  // --- ESTADIO UNI (x = 14, z = -78) WITH PBR GRASS, TRACK, STEPPED BLEACHERS, GOALS & FLOODLIGHTS ---
+  const trackMat = createTrackPbrMaterial(0xb85234, 10, 8);
+  const pitchMat = createGrassPbrMaterial(8, 5);
+  const stadiumTrack = new THREE.Mesh(new THREE.BoxGeometry(34, 0.08, 22), trackMat);
+  stadiumTrack.position.set(14, 0.04, -78);
   stadiumTrack.receiveShadow = true;
-  const stadiumPitch = new THREE.Mesh(new THREE.BoxGeometry(24, 0.1, 15), pitchMat);
-  stadiumPitch.position.set(12, 0.05, -76);
+  const stadiumPitch = new THREE.Mesh(new THREE.BoxGeometry(26, 0.1, 15), pitchMat);
+  stadiumPitch.position.set(14, 0.05, -78);
   stadiumPitch.receiveShadow = true;
   world.add(stadiumTrack, stadiumPitch);
 
-  const standMat = createConcretePbrMaterial(0xb8b5ad, 4, 1);
-  const stadiumStand = new THREE.Mesh(new THREE.BoxGeometry(28, 3.6, 4.5), standMat);
-  stadiumStand.position.set(12, 1.8, -89.5);
+  // Crisp white soccer field markings + center circle
+  const pitchMarkY = 0.11;
+  const mkLine = (w, d, x, z) => {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(w, d), courtLineMat);
+    l.rotation.x = -Math.PI / 2;
+    l.position.set(x, pitchMarkY, z);
+    world.add(l);
+  };
+  mkLine(24.6, 0.16, 14, -85.0);
+  mkLine(24.6, 0.16, 14, -71.0);
+  mkLine(0.16, 14.0, 1.7, -78);
+  mkLine(0.16, 14.0, 26.3, -78);
+  mkLine(0.16, 14.0, 14, -78);
+  const centerRing = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.48, 24), courtLineMat);
+  centerRing.rotation.x = -Math.PI / 2;
+  centerRing.position.set(14, pitchMarkY, -78);
+  world.add(centerRing);
+
+  // Stadium soccer goals
+  for (const gx of [1.8, 26.2]) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.2, 8), goalMat);
+    bar.rotation.x = Math.PI / 2;
+    bar.position.set(gx, 2.2, -78);
+    world.add(bar);
+    for (const gz of [-80.1, -75.9]) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 8), goalMat);
+      p.position.set(gx, 1.1, gz);
+      world.add(p);
+    }
+  }
+
+  // 5-tier stepped concrete bleachers + blue metal canopy roof
+  const standMat = createSmoothConcretePbrMaterial(0xc4c1b8, 6, 2);
+  for (let tier = 0; tier < 5; tier++) {
+    const step = new THREE.Mesh(new THREE.BoxGeometry(30, 0.72, 1.1), standMat);
+    step.position.set(14, 0.36 + tier * 0.72, -89.6 - tier * 0.85);
+    step.castShadow = true;
+    step.receiveShadow = true;
+    world.add(step);
+  }
+  const standBack = new THREE.Mesh(new THREE.BoxGeometry(30, 4.4, 0.5), standMat);
+  standBack.position.set(14, 2.2, -93.6);
+  const standCanopy = new THREE.Mesh(new THREE.BoxGeometry(30.6, 0.24, 5.2), stationMetalMat);
+  standCanopy.position.set(14, 5.2, -91.4);
   const stadiumSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.0, 1.4),
+    new THREE.PlaneGeometry(8.5, 1.4),
     new THREE.MeshBasicMaterial({ map: createPlaqueTexture('ESTADIO UNI', 'Puerta 5 · Atletismo y Fútbol', '#1e4631', '#facc15') })
   );
-  stadiumSign.position.set(12, 4.4, -87.2);
-  world.add(stadiumStand, stadiumSign);
-  addCollider(12, -89.5, 14.2, 2.5);
+  stadiumSign.position.set(14, 5.9, -88.8);
+  world.add(standBack, standCanopy, stadiumSign);
+  addCollider(14, -91.6, 15.2, 2.6);
+
+  // 4 Stadium Floodlight Towers
+  for (const [fx, fz] of [[-2, -88], [30, -88], [-2, -68], [30, -68]]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 9.5, 8), blackIron);
+    pole.position.set(fx, 4.75, fz);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 0.4), corniceMat);
+    head.position.set(fx, 9.5, fz);
+    const pt = new THREE.PointLight(0xfff5d6, 0, 32, 1.3);
+    pt.position.set(fx, 9.0, fz);
+    world.add(pole, head, pt);
+    nightLights.push(pt);
+  }
+
+  // Extra campus trees & benches around Puerta 4 Plaza, Biblioteca, Estadio & Comedor
+  for (const [tx, tz] of [
+    [-12, -24],
+    [-12, -32],
+    [4, -30],
+    [4, -44],
+    [-4, -84],
+    [32, -74],
+    [4, 30],
+    [28, 34],
+  ]) {
+    placeNormalizedGltf(world, '/assets/models/sketchfab-tree-green/scene.gltf', {
+      targetHeight: 5.2,
+      position: [tx, 0, tz],
+      rotationY: (tx + tz) * 0.3,
+    });
+  }
+  for (const [bx, bz, ry] of [
+    [-16, -24.5, 0],
+    [6.5, -33, Math.PI / 2],
+    [6.5, -41, Math.PI / 2],
+    [6, 32, 0],
+  ]) {
+    placeNormalizedGltf(world, '/assets/models/polyhaven-painted_wooden_bench/painted_wooden_bench_1k.gltf', {
+      targetLength: 2.0,
+      position: [bx, 0, bz],
+      rotationY: ry,
+    });
+  }
 
   // --- CERRO DE LA UNI (1K PBR Cliff Rock) ---
   const cerroMat = createRockPbrMaterial(5, 4);

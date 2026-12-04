@@ -1,69 +1,116 @@
 import * as THREE from 'three';
 import { FLOOR_Y } from '../scene/museumInterior.js';
 
+/**
+ * Selects the most natural Spanish voice available in the browser
+ * (preferring Google / Microsoft Online neural voices over robotic defaults).
+ */
+export function speakNaturalSpanish(text) {
+  if (!('speechSynthesis' in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'es-PE';
+  utterance.rate = 0.95;
+  utterance.pitch = 1.01;
+
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = [
+    (v) => /google.*español/i.test(v.name),
+    (v) => /natural|online/i.test(v.name) && /^es/i.test(v.lang),
+    (v) => /camila|dalia|elena|paulina|sabina|helena|laura/i.test(v.name) && /^es/i.test(v.lang),
+    (v) => /^es-PE/i.test(v.lang),
+    (v) => /^es-419|^es-MX|^es-ES/i.test(v.lang),
+    (v) => /^es/i.test(v.lang),
+  ];
+  for (const matcher of preferred) {
+    const found = voices.find(matcher);
+    if (found) {
+      utterance.voice = found;
+      break;
+    }
+  }
+  window.speechSynthesis.speak(utterance);
+}
+
 const TOUR_STOPS = [
   {
-    title: '1. Estación UNI Metropolitano y Puerta 4',
-    pos: new THREE.Vector3(-38.0, 2.3, -15.5),
-    lookAt: new THREE.Vector3(-32.0, 3.8, -27.5),
+    title: '1. Estación Honorio Delgado y Puerta 5',
+    pos: new THREE.Vector3(-37.6, 2.5, -80.0),
+    lookAt: new THREE.Vector3(-26.0, 2.8, -78.5),
     narration:
-      'Bienvenido al campus virtual de la Universidad Nacional de Ingeniería. Llegamos en el Metropolitano hasta la Estación UNI, cruzamos el puente peatonal sobre la Avenida Túpac Amaru e ingresamos por la Puerta 4.',
+      'Bienvenido a la Universidad Nacional de Ingeniería. Comenzamos nuestro viaje en la Estación Honorio Delgado del Metropolitano, frente a la Puerta 5, puerta de entrada al sector deportivo y de admisión del campus.',
     dwell: 8.0,
   },
   {
-    title: '2. Mural de Ernest Malinowski',
-    pos: new THREE.Vector3(-18.5, 2.3, 29.0),
-    lookAt: new THREE.Vector3(-11.5, 2.2, 29.0),
+    title: '2. Estadio UNI y Facultad FIGMM',
+    pos: new THREE.Vector3(-4.0, 4.0, -76.0),
+    lookAt: new THREE.Vector3(24.0, 3.0, -72.0),
     narration:
-      'En la explanada sur encontramos el mural en honor a Ernest Malinowski, ingeniero del Ferrocarril Central del Perú y estrecho colaborador de Eduardo de Habich.',
-    dwell: 7.0,
+      'A pocos pasos de la Puerta 5 se extiende el Estadio UNI, con su cancha reglamentaria de césped, pista atlética, tribuna techada y torres de iluminación. Al fondo destaca la Facultad de Ingeniería Geológica, Minera y Metalúrgica.',
+    dwell: 8.5,
   },
   {
-    title: '3. CEPS-UNI, Gran Teatro y Puerta 4',
-    pos: new THREE.Vector3(-33.0, 4.5, -28.0),
-    lookAt: new THREE.Vector3(-18.0, 6.0, -32.0),
+    title: '3. Estación UNI, Puente Peatonal y Puerta 4',
+    pos: new THREE.Vector3(-36.5, 5.4, -27.5),
+    lookAt: new THREE.Vector3(-22.0, 3.2, -27.5),
     narration:
-      'Hacia el norte se ubican el Gran Teatro UNI y el edificio ocre del Centro de Extensión y Proyección Social, CEPS-UNI, junto a la Puerta 4.',
-    dwell: 7.5,
+      'Al descender del Metropolitano en la Estación UNI, cruzamos el puente peatonal sobre la Avenida Túpac Amaru para bajar por la alameda e ingresar libremente por la Puerta 4 hacia el corazón cultural del campus.',
+    dwell: 8.5,
   },
   {
-    title: '4. Pabellón Central Art Déco (1945)',
-    pos: new THREE.Vector3(-23.5, 3.0, 0.0),
+    title: '4. CEPS-UNI y Gran Teatro UNI',
+    pos: new THREE.Vector3(-21.0, 3.5, -31.0),
+    lookAt: new THREE.Vector3(-15.5, 5.5, -44.0),
+    narration:
+      'Rodeando la plaza de ingreso de Puerta 4 se alzan el Centro de Extensión y Proyección Social CEPS-UNI y el Gran Teatro UNI, escenarios de conciertos sinfónicos, conferencias y ceremonias institucionales.',
+    dwell: 8.0,
+  },
+  {
+    title: '5. Biblioteca Central UNI (BCUNI)',
+    pos: new THREE.Vector3(6.5, 2.2, -39.0),
+    lookAt: new THREE.Vector3(18.0, 2.0, -39.0),
+    narration:
+      'Continuamos por la alameda central hasta la Biblioteca Central de la UNI. Puedes ingresar caminando a sus salas de lectura, mesas de estudio y estanterías especializadas en ingeniería y ciencias.',
+    dwell: 8.0,
+  },
+  {
+    title: '6. Pabellón Central Art Déco (1945)',
+    pos: new THREE.Vector3(-23.0, 3.2, 0.0),
     lookAt: new THREE.Vector3(-10.5, 4.4, 0.0),
     narration:
-      'Frente a la Puerta 4A se alza el Pabellón Central guinda y crema inaugurado en mil novecientos cuarenta y cinco. Subamos su escalinata curva para ingresar al Museo Eduardo de Habich.',
-    dwell: 8.0,
+      'Frente a la Puerta 4A se impone el Pabellón Central Art Déco inaugurado en mil novecientos cuarenta y cinco, con sus banderas monumentales, escalinata curva y colores guinda y crema. Subamos al Museo Eduardo de Habich.',
+    dwell: 8.5,
   },
   {
-    title: '5. Pinacoteca UNI — Arte Peruano',
+    title: '7. Pinacoteca UNI — Arte Peruano',
     pos: new THREE.Vector3(-4.2, FLOOR_Y + 1.85, 2.2),
     lookAt: new THREE.Vector3(-6.5, FLOOR_Y + 2.0, 10.5),
     narration:
-      'La Pinacoteca exhibe obras de pintura peruana del siglo veinte sobre muros blancos y piso de cemento pulido, dialogando con vitrinas de cerámica escultórica.',
-    dwell: 8.5,
+      'La Pinacoteca reúne obras maestras de la pintura peruana del siglo veinte junto a esculturas y piezas de cerámica sobre muros blancos y piso de cemento pulido.',
+    dwell: 8.0,
   },
   {
-    title: '6. Sala de Arqueología Prehispánica',
+    title: '8. Sala de Arqueología Prehispánica',
     pos: new THREE.Vector3(3.2, FLOOR_Y + 1.85, -3.8),
     lookAt: new THREE.Vector3(3.2, FLOOR_Y + 1.5, -8.2),
     narration:
-      'La Sala de Arqueología reúne vitrinas temáticas de Fertilidad, Flora y Fauna con piezas Chancay, Chimú y Moche declaradas Patrimonio Cultural de la Nación.',
-    dwell: 8.5,
+      'En la Sala de Arqueología se conservan vitrinas temáticas de Fertilidad, Flora y Fauna con cerámicas Chancay, Chimú y Moche declaradas Patrimonio Cultural de la Nación.',
+    dwell: 8.0,
   },
   {
-    title: '7. Sala Histórica Ing. Eduardo de Habich',
+    title: '9. Sala Histórica Ing. Eduardo de Habich',
     pos: new THREE.Vector3(5.2, FLOOR_Y + 1.85, 5.5),
     lookAt: new THREE.Vector3(11.5, FLOOR_Y + 1.4, 5.5),
     narration:
-      'En esta sala de alfombra azul marino se conserva la gran mesa histórica de sesiones, instrumentos científicos de latón del siglo diecinueve y el estante giratorio con libros antiguos.',
-    dwell: 9.0,
+      'La Sala Histórica preserva la mesa de sesiones fundacional, instrumentos científicos de latón del siglo diecinueve y la colección mineralógica dedicada a Eduardo de Habich.',
+    dwell: 8.5,
   },
   {
-    title: '8. Parque Petróleo, FIQT y Cerro de la UNI',
-    pos: new THREE.Vector3(24.0, 4.5, -10.0),
-    lookAt: new THREE.Vector3(65.0, 9.0, -5.0),
+    title: '10. Parque Petróleo, Facultades y Cerro UNI',
+    pos: new THREE.Vector3(26.0, 4.5, -8.0),
+    lookAt: new THREE.Vector3(62.0, 8.0, 2.0),
     narration:
-      'Finalmente, detrás del Pabellón Central se extiende el Parque Petróleo, rodeado por las facultades de Química y Textil, Mecánica y el imponente Cerro de la UNI.',
+      'Cerramos nuestro recorrido en el Parque Petróleo, rodeado por FIQT, FIM, el Comedor Universitario, Arquitectura FAUA y el imponente Cerro de la UNI. ¡Gracias por visitar el campus virtual!',
     dwell: 8.5,
   },
 ];
@@ -83,12 +130,8 @@ export function createGuidedTour(camera, onStateChange) {
   const TRAVEL_DURATION = 1.6;
 
   function speak(text) {
-    if (muted || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'es-PE';
-    utterance.rate = 1.04;
-    window.speechSynthesis.speak(utterance);
+    if (muted) return;
+    speakNaturalSpanish(text);
   }
 
   function stopSpeech() {

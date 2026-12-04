@@ -98,21 +98,23 @@ export function createMetropolitanoRide(scene, camera, player, sfx, onStatusChan
   const RIDE_DURATION = 9.0;
 
   function isNearHonorioPlatform() {
+    const pos = player.getBodyPosition ? player.getBodyPosition() : camera.position;
     return (
-      camera.position.x >= -41.0 &&
-      camera.position.x <= -34.5 &&
-      camera.position.z >= -93.0 &&
-      camera.position.z <= -71.0
+      pos.x >= -41.0 &&
+      pos.x <= -34.5 &&
+      pos.z >= -93.0 &&
+      pos.z <= -71.0
     );
   }
 
   function isNearUniPlatform() {
+    const pos = player.getBodyPosition ? player.getBodyPosition() : camera.position;
     return (
-      camera.position.x >= -41.0 &&
-      camera.position.x <= -34.5 &&
-      camera.position.z >= -33.0 &&
-      camera.position.z <= -11.0 &&
-      camera.position.y < 3.5
+      pos.x >= -41.0 &&
+      pos.x <= -34.5 &&
+      pos.z >= -33.0 &&
+      pos.z <= -11.0 &&
+      pos.y < 3.5
     );
   }
 
@@ -153,14 +155,18 @@ export function createMetropolitanoRide(scene, camera, player, sfx, onStatusChan
       state = 'docked_uni';
       bus.position.z = STATION_UNI_Z;
       bus.rotation.y = 0;
-      camera.position.set(-37.6, 2.0, STATION_UNI_Z);
-      camera.lookAt(-37.6, 2.4, -27.5);
+      player.teleportTo({
+        position: [-37.6, 2.0, STATION_UNI_Z],
+        lookAt: [-37.6, 2.4, -27.5],
+      });
     } else {
       state = 'docked_honorio';
       bus.position.z = STATION_HONORIO_Z;
       bus.rotation.y = Math.PI;
-      camera.position.set(-37.6, 2.0, STATION_HONORIO_Z);
-      camera.lookAt(-27.2, 2.2, -78.5);
+      player.teleportTo({
+        position: [-37.6, 2.0, STATION_HONORIO_Z],
+        lookAt: [-26.0, 2.2, -78.5],
+      });
     }
     if (onStatusChange) onStatusChange(getPromptText());
   }

@@ -177,6 +177,73 @@ export function createMetalPbrMaterial(color = 0xffffff, repeatX = 3, repeatY = 
   });
 }
 
+export function createSmoothConcretePbrMaterial(color = 0xd6d4ce, repeatX = 4, repeatY = 2) {
+  return createPbrMaterial({
+    folder: 'polyhaven-smooth_concrete_floor',
+    prefix: 'smooth_concrete_floor',
+    repeatX,
+    repeatY,
+    color,
+    roughness: 0.88,
+    normalScale: 0.45,
+    envMapIntensity: 0.35,
+  });
+}
+
+export function createTrackPbrMaterial(color = 0xb85234, repeatX = 10, repeatY = 8) {
+  return createPbrMaterial({
+    folder: 'polyhaven-asphalt_floor',
+    prefix: 'asphalt_floor',
+    repeatX,
+    repeatY,
+    color,
+    roughness: 0.92,
+    normalScale: 0.55,
+    envMapIntensity: 0.25,
+  });
+}
+
+let cachedWindowMat = null;
+/**
+ * Architectural framed glass window material with mullions & subtle interior reflection
+ * (replaces flat black rectangles on campus buildings).
+ */
+export function createArchitecturalWindowMaterial() {
+  if (cachedWindowMat) return cachedWindowMat;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+
+  // Outer aluminum frame
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(0, 0, 128, 128);
+
+  // Glass gradient with sky reflection
+  const grad = ctx.createLinearGradient(0, 8, 128, 120);
+  grad.addColorStop(0, '#3b5978');
+  grad.addColorStop(0.45, '#1e3248');
+  grad.addColorStop(0.55, '#476b8f');
+  grad.addColorStop(1, '#162536');
+  ctx.fillStyle = grad;
+  ctx.fillRect(8, 8, 112, 112);
+
+  // Window mullions (crossbar)
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(61, 8, 6, 112);
+  ctx.fillRect(8, 61, 112, 6);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedWindowMat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.22,
+    metalness: 0.55,
+    envMapIntensity: 0.7,
+  });
+  return cachedWindowMat;
+}
+
 export function createPolishedConcreteTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;

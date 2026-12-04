@@ -70,6 +70,58 @@ export const EXHIBITS = [
     position: [30.0, 0, -10.0],
     rotationY: -Math.PI / 2,
   },
+  {
+    id: 'campus-biblioteca',
+    kind: 'landmark',
+    modelType: 'plaque_stand',
+    category: 'Campus UNI · Biblioteca Central',
+    title: 'Biblioteca Central UNI (BCUNI)',
+    meta: 'Sala de Lectura · Ingreso Libre',
+    description:
+      'Corazón académico e investigativo de la UNI. Alberga miles de volúmenes especializados en ingeniería, arquitectura y ciencias, además de salas de estudio colaborativo.',
+    fact: 'Puedes ingresar caminando por su puerta principal y recorrer las mesas y estanterías interiores.',
+    position: [14.5, 0, -39.0],
+    rotationY: -Math.PI / 2,
+  },
+  {
+    id: 'campus-estadio',
+    kind: 'landmark',
+    modelType: 'plaque_stand',
+    category: 'Campus UNI · Puerta 5',
+    title: 'Estadio UNI — Atletismo y Fútbol',
+    meta: 'Sector Norte · Puerta N° 5 / Honorio Delgado',
+    description:
+      'Complejo deportivo principal de la universidad con cancha reglamentaria de césped, pista atlética perimetral, tribuna techada y torres de iluminación nocturna.',
+    fact: 'Es sede de las Olimpiadas Universitarias y torneos interfacultades de la UNI.',
+    position: [-2.0, 0, -76.0],
+    rotationY: -Math.PI / 2,
+  },
+  {
+    id: 'campus-figmm',
+    kind: 'landmark',
+    modelType: 'plaque_stand',
+    category: 'Campus UNI · Facultades',
+    title: 'FIGMM — Geológica, Minera y Metalúrgica',
+    meta: 'Sector Norte · Ingeniería de Minas',
+    description:
+      'Una de las facultades fundacionales ligadas al origen de la Escuela de Ingenieros Civiles y de Minas en 1876.',
+    fact: 'Sus laboratorios y colecciones mineralógicas dialogan directamente con la Sala Histórica Eduardo de Habich.',
+    position: [31.0, 0, -62.0],
+    rotationY: -Math.PI / 2,
+  },
+  {
+    id: 'campus-comedor',
+    kind: 'landmark',
+    modelType: 'plaque_stand',
+    category: 'Campus UNI · Bienestar',
+    title: 'Comedor Universitario y FAUA',
+    meta: 'Sector Sur · Puerta 3',
+    description:
+      'Zona estudiantil que reúne el Comedor Universitario y la Facultad de Arquitectura, Urbanismo y Artes (FAUA), conectada por alamedas arboladas.',
+    fact: 'El Comedor Universitario brinda servicio diario a miles de estudiantes de todas las facultades.',
+    position: [6.0, 0, 36.0],
+    rotationY: -Math.PI / 2,
+  },
 
   // --- SALA 1: PINACOTECA UNI (6) ---
   {

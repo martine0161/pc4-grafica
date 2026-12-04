@@ -8,9 +8,10 @@ import { getZoneAtPosition } from './scene/campusBlueprint.js';
 import { EXHIBITS } from './exhibits/exhibitData.js';
 import { buildExhibits } from './exhibits/exhibitFactory.js';
 import { createPlayerControls } from './controls/playerControls.js';
+import { createPlayerAvatar } from './controls/playerAvatar.js';
 import { createMetropolitanoRide } from './controls/metropolitanoRide.js';
 import { createExhibitRaycaster } from './controls/raycaster.js';
-import { createGuidedTour } from './controls/guidedTour.js';
+import { createGuidedTour, speakNaturalSpanish } from './controls/guidedTour.js';
 import { createInspectViewer } from './controls/inspectMode.js';
 import { createSoundEffects } from './audio/soundEffects.js';
 import { createMinimap } from './ui/minimap.js';
@@ -40,10 +41,11 @@ const debugOverlay = createDebugOverlay(scene, colliders, camera);
 
 envController.setTimeOfDay('day');
 
-const player = createPlayerControls(camera, document.body, colliders);
+const playerAvatar = createPlayerAvatar(scene);
+const player = createPlayerControls(camera, document.body, colliders, playerAvatar);
 player.teleportTo(MUSEUM_ZONES.honorio);
 
-const raycaster = createExhibitRaycaster(camera, interactiveObjects, 8.5);
+const raycaster = createExhibitRaycaster(camera, interactiveObjects, 14.0);
 const sfx = createSoundEffects();
 const metroPromptEl = document.getElementById('metro-prompt');
 const metroRide = createMetropolitanoRide(scene, camera, player, sfx, (text) => {
@@ -149,21 +151,49 @@ window.addEventListener('keydown', (event) => {
 
 let currentHovered = null;
 
-window.addEventListener('click', () => {
-  if (!player.controls.isLocked || hud.isModalOpen() || tour.isActive() || trivia.isOpen()) return;
-  if (currentHovered) {
-    player.controls.unlock();
-    if (!discoveredIds.has(currentHovered.id)) {
-      discoveredIds.add(currentHovered.id);
-      hud.updatePassport(discoveredIds.size);
-      sfx.playDiscover();
-    } else {
-      sfx.playClick();
-    }
-    hud.showExhibit(currentHovered);
-    inspectViewer.showExhibit(currentHovered);
+function openHoveredExhibit() {
+  if (!currentHovered) return;
+  if (player.controls.isLocked) player.controls.unlock();
+  if (!discoveredIds.has(currentHovered.id)) {
+    discoveredIds.add(currentHovered.id);
+    hud.updatePassport(discoveredIds.size);
+    sfx.playDiscover();
+  } else {
+    sfx.playClick();
   }
+  hud.showExhibit(currentHovered);
+  inspectViewer.showExhibit(currentHovered);
+}
+
+window.addEventListener('click', (e) => {
+  if (e.target.closest('button, nav, #exhibit-modal, #trivia-modal, #start-overlay, #metro-prompt')) return;
+  if ((!player.controls.isLocked && !player.isExploring()) || hud.isModalOpen() || tour.isActive() || trivia.isOpen()) return;
+  openHoveredExhibit();
 });
+
+const cameraToggleBtn = document.getElementById('camera-view-btn');
+const syncCameraBtn = () => {
+  if (cameraToggleBtn) {
+    cameraToggleBtn.textContent = player.isThirdPerson() ? 'Vista: 3ª Persona [V]' : 'Vista: 1ª Persona [V]';
+  }
+};
+syncCameraBtn();
+if (cameraToggleBtn) {
+  cameraToggleBtn.addEventListener('click', () => {
+    player.toggleCameraView();
+    syncCameraBtn();
+  });
+}
+
+const modalSpeakBtn = document.getElementById('modal-speak-btn');
+if (modalSpeakBtn) {
+  modalSpeakBtn.addEventListener('click', () => {
+    const title = document.getElementById('modal-title')?.textContent || '';
+    const desc = document.getElementById('modal-desc')?.textContent || '';
+    const fact = document.getElementById('modal-fact')?.textContent || '';
+    speakNaturalSpanish(`${title}. ${desc} ${fact}`);
+  });
+}
 
 // Keyboard shortcuts 1-8 for quick campus & gallery teleportation + [E] Metropolitano boarding
 const zoneKeys = {
@@ -178,6 +208,14 @@ const zoneKeys = {
 };
 
 window.addEventListener('keydown', (event) => {
+  if (event.code === 'KeyV') {
+    setTimeout(syncCameraBtn, 0);
+    return;
+  }
+  if (event.code === 'KeyF' && !hud.isModalOpen() && !trivia.isOpen() && !tour.isActive()) {
+    openHoveredExhibit();
+    return;
+  }
   if (event.code === 'KeyE' && !hud.isModalOpen() && !trivia.isOpen() && !tour.isActive()) {
     if (metroRide.isRiding()) {
       metroRide.disembark();
@@ -210,10 +248,12 @@ function animate() {
 
   if (tour.isActive()) {
     tour.update(delta);
+    playerAvatar.root.visible = false;
   } else {
     player.update(delta);
     metroRide.update(delta);
-    const detectedZone = getZoneAtPosition(camera.position.x, camera.position.z);
+    const body = player.getBodyPosition();
+    const detectedZone = getZoneAtPosition(body.x, body.z);
     if (detectedZone && detectedZone !== lastActiveZone) {
       lastActiveZone = detectedZone;
       hud.setActiveZone(detectedZone);
@@ -237,7 +277,7 @@ function animate() {
     mesh.rotation.y += delta * 0.28;
   }
 
-  if (player.controls.isLocked && !hud.isModalOpen() && !tour.isActive() && !trivia.isOpen()) {
+  if ((player.controls.isLocked || player.isExploring()) && !hud.isModalOpen() && !tour.isActive() && !trivia.isOpen()) {
     currentHovered = raycaster.getHoveredExhibit();
     hud.setHoveredExhibit(currentHovered);
   } else {
@@ -246,7 +286,7 @@ function animate() {
   }
 
   renderer.render(scene, camera);
-  debugOverlay.update();
+  debugOverlay.update(player.getBodyPosition());
   inspectViewer.update();
   minimap.render(camera, discoveredIds);
 }

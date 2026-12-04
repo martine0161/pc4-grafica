@@ -16,20 +16,22 @@ export const METRO_STATIONS = {
   uni: { xMin: -40.5, xMax: -35.5, zMin: -33.0, zMax: -11.0, platformY: 0.35 },
 };
 
+export const PERIMETER_WALL_X = -26.0;
+
 export const PEDESTRIAN_BRIDGE = {
   deckY: 4.6,
   spanXMin: -36.5,
-  spanXMax: -28.0,
+  spanXMax: -28.4,
   spanZMin: -29.1,
   spanZMax: -25.9,
-  stationRampZStart: -24.0,
+  stationRampZStart: -23.0,
   stationRampZEnd: -27.5,
-  // Sidewalk ramp runs parallel to the perimeter wall (x: -30.2..-28.6, z: -25.9..-20.0)
-  // leaving a clear flat sidewalk (x: -28.6..-27.6) into Puerta 4 (z: -31..-24).
+  // Sidewalk ramp runs parallel to the perimeter wall (x: -30.2..-28.4, z: -25.9..-18.0)
+  // leaving a spacious 2.4m flat sidewalk (x: -28.4..-26.0) straight into Puerta 4.
   sidewalkRampXMin: -30.2,
-  sidewalkRampXMax: -28.6,
+  sidewalkRampXMax: -28.4,
   sidewalkRampZStart: -25.9,
-  sidewalkRampZEnd: -20.0,
+  sidewalkRampZEnd: -18.0,
 };
 
 /**

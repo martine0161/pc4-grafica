@@ -71,9 +71,10 @@ export function createDebugOverlay(scene, colliders, camera) {
     }
   });
 
-  function update() {
+  function update(bodyPos = null) {
     if (!enabled) return;
-    const { x, y, z } = camera.position;
+    const pos = bodyPos || camera.position;
+    const { x, y, z } = pos;
     const ground = getGroundHeight(x, z);
     const zone = getZoneAtPosition(x, z) || 'campus';
     badge.textContent = `DEBUG [F3] | X:${x.toFixed(1)} Y:${y.toFixed(2)} Z:${z.toFixed(1)} | Ground:${ground.toFixed(2)} | Zone:${zone}`;

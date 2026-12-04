@@ -12,17 +12,24 @@ export function getGroundHeight(x, z) {
  * First-person controls supporting BOTH PointerLock (mouse look) AND
  * fallback drag-to-look + WASD movement when PointerLock is unavailable/unlocked.
  */
-export function createPlayerControls(camera, domElement, colliders) {
+export function createPlayerControls(camera, domElement, colliders, avatar = null) {
   const controls = new PointerLockControls(camera, domElement);
-  const moveState = { forward: false, backward: false, left: false, right: false };
-  const velocity = new THREE.Vector3();
+  const moveState = { forward: false, backward: false, left: false, right: false, sprint: false };
   const direction = new THREE.Vector3();
+  const bodyPos = new THREE.Vector3(-37.6, 0.35, -82.0);
+  const forwardVec = new THREE.Vector3();
+  const rightVec = new THREE.Vector3();
+  const upVec = new THREE.Vector3(0, 1, 0);
 
   let exploring = false;
   let riding = false;
   let dragging = false;
+  let thirdPerson = true;
   let lastMouseX = 0;
   let lastMouseY = 0;
+  let verticalVel = 0;
+  let jumpOffset = 0;
+  let bobPhase = 0;
 
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
@@ -43,6 +50,20 @@ export function createPlayerControls(camera, domElement, colliders) {
       case 'KeyD':
       case 'ArrowRight':
         moveState.right = pressed;
+        break;
+      case 'ShiftLeft':
+      case 'ShiftRight':
+        moveState.sprint = pressed;
+        break;
+      case 'Space':
+        if (pressed && jumpOffset <= 0.01 && !riding && (exploring || controls.isLocked)) {
+          verticalVel = 4.6;
+        }
+        break;
+      case 'KeyV':
+        if (pressed && !riding) {
+          thirdPerson = !thirdPerson;
+        }
         break;
       default:
         break;
@@ -96,45 +117,112 @@ export function createPlayerControls(camera, domElement, colliders) {
 
   function setRiding(active) {
     riding = active;
+    if (avatar && active) avatar.root.visible = false;
+  }
+
+  function toggleCameraView() {
+    thirdPerson = !thirdPerson;
+    return thirdPerson;
+  }
+
+  function syncCameraToBody(delta, isMoving) {
+    euler.setFromQuaternion(camera.quaternion);
+    const yaw = euler.y;
+    const groundY = getGroundHeight(bodyPos.x, bodyPos.z);
+    bodyPos.y += (groundY - bodyPos.y) * Math.min(1, delta * 14);
+
+    if (jumpOffset > 0 || verticalVel !== 0) {
+      jumpOffset += verticalVel * delta;
+      verticalVel -= 13.5 * delta;
+      if (jumpOffset <= 0) {
+        jumpOffset = 0;
+        verticalVel = 0;
+      }
+    }
+
+    if (isMoving) {
+      bobPhase += delta * (moveState.sprint ? 12.0 : 8.0);
+    }
+    const bobY = isMoving ? Math.sin(bobPhase) * 0.045 : 0;
+
+    if (avatar) {
+      avatar.update(
+        { x: bodyPos.x, y: bodyPos.y + jumpOffset, z: bodyPos.z },
+        yaw,
+        isMoving,
+        moveState.sprint,
+        delta,
+        thirdPerson && !riding
+      );
+    }
+
+    if (thirdPerson) {
+      // Over-the-shoulder follow camera (pulls closer if blocked by a wall)
+      const camDist = 2.6;
+      const backX = Math.sin(yaw) * camDist;
+      const backZ = Math.cos(yaw) * camDist;
+      const desiredX = bodyPos.x + backX;
+      const desiredZ = bodyPos.z + backZ;
+      const useClose = isBlocked(desiredX, desiredZ);
+      const dist = useClose ? 0.85 : camDist;
+      camera.position.set(
+        bodyPos.x + Math.sin(yaw) * dist,
+        bodyPos.y + jumpOffset + 2.25 + bobY * 0.4,
+        bodyPos.z + Math.cos(yaw) * dist
+      );
+    } else {
+      camera.position.set(bodyPos.x, bodyPos.y + jumpOffset + 1.65 + bobY, bodyPos.z);
+    }
   }
 
   function update(delta) {
     if (riding || (!controls.isLocked && !exploring)) return;
 
-    const speed = 6.5;
+    const speed = moveState.sprint ? 11.5 : 6.8;
     direction.z = Number(moveState.forward) - Number(moveState.backward);
     direction.x = Number(moveState.right) - Number(moveState.left);
-    if (direction.lengthSq() > 0) direction.normalize();
+    const isMoving = direction.lengthSq() > 0;
+    if (isMoving) direction.normalize();
 
-    velocity.set(0, 0, 0);
-    if (moveState.forward || moveState.backward) velocity.z = direction.z * speed * delta;
-    if (moveState.left || moveState.right) velocity.x = direction.x * speed * delta;
+    if (isMoving) {
+      camera.getWorldDirection(forwardVec);
+      forwardVec.y = 0;
+      if (forwardVec.lengthSq() > 0.0001) forwardVec.normalize();
+      rightVec.crossVectors(forwardVec, upVec).normalize();
 
-    const prevX = camera.position.x;
-    const prevZ = camera.position.z;
+      const stepX = (forwardVec.x * direction.z + rightVec.x * direction.x) * speed * delta;
+      const stepZ = (forwardVec.z * direction.z + rightVec.z * direction.x) * speed * delta;
 
-    controls.moveRight(velocity.x);
-    if (isBlocked(camera.position.x, camera.position.z)) {
-      camera.position.x = prevX;
-      camera.position.z = prevZ;
+      if (!isBlocked(bodyPos.x + stepX, bodyPos.z)) {
+        bodyPos.x += stepX;
+      }
+      if (!isBlocked(bodyPos.x, bodyPos.z + stepZ)) {
+        bodyPos.z += stepZ;
+      }
     }
 
-    const midX = camera.position.x;
-    const midZ = camera.position.z;
-    controls.moveForward(velocity.z);
-    if (isBlocked(camera.position.x, camera.position.z)) {
-      camera.position.x = midX;
-      camera.position.z = midZ;
-    }
-
-    const targetY = getGroundHeight(camera.position.x, camera.position.z) + 1.65;
-    camera.position.y += (targetY - camera.position.y) * Math.min(1, delta * 12);
+    syncCameraToBody(delta, isMoving);
   }
 
   function teleportTo(zone) {
+    const groundY = getGroundHeight(zone.position[0], zone.position[2]);
+    bodyPos.set(zone.position[0], groundY, zone.position[2]);
+    jumpOffset = 0;
+    verticalVel = 0;
     camera.position.set(...zone.position);
     camera.lookAt(...zone.lookAt);
+    syncCameraToBody(0.016, false);
   }
 
-  return { controls, setExploring, setRiding, isExploring: () => exploring, update, teleportTo };
+  return {
+    controls,
+    setExploring,
+    setRiding,
+    toggleCameraView,
+    isThirdPerson: () => thirdPerson,
+    getBodyPosition: () => bodyPos,
+    isExploring: () => exploring,
+    update,
+    teleportTo,
+  };
 }

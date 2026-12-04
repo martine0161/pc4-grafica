@@ -11,6 +11,7 @@ if (typeof globalThis.document === 'undefined') {
     {
       get: (_t, prop) => {
         if (prop === 'fillStyle' || prop === 'strokeStyle' || prop === 'font') return '';
+        if (prop === 'createLinearGradient') return () => ({ addColorStop: () => {} });
         return () => {};
       },
       set: () => true,
@@ -64,11 +65,11 @@ test('getGroundHeight covers Metropolitano stations, bridge ramps, and museum fl
   assert.equal(getGroundHeight(-33, -27.5), 4.6);
 
   // Sidewalk ramp descending south along wall (parallel to Puerta 4)
-  const midSidewalkRamp = getGroundHeight(-29.4, -22.95);
+  const midSidewalkRamp = getGroundHeight(-29.3, -21.95);
   assert.ok(midSidewalkRamp > 1.0 && midSidewalkRamp < 4.5, `Expected sidewalk ramp height, got ${midSidewalkRamp}`);
 
-  // Puerta 4 threshold must be completely flat (y = 0) with no ramp overlap
-  assert.equal(getGroundHeight(-27.2, -27.5), 0);
+  // Puerta 4 threshold (x = -26.0) must be completely flat (y = 0) with no ramp overlap
+  assert.equal(getGroundHeight(-26.0, -27.5), 0);
 
   // Campus plaza & Museum interior
   assert.equal(getGroundHeight(-20, 0), 0);
@@ -91,13 +92,15 @@ test('all MUSEUM_ZONES are inside WORLD_BOUNDS and unobstructed by campus collid
 test('all campus gates (Puerta 5, 4, 4A, 3) and Metropolitano bridge walkway are unobstructed', () => {
   const { colliders } = buildCampusForTest();
   const criticalWalkways = [
-    ['Puerta 5 center', -27.2, -78.5],
-    ['Puerta 4 center', -27.2, -27.5],
-    ['Puerta 4A center', -27.2, 2.0],
-    ['Puerta 3 center', -27.2, 32.5],
+    ['Puerta 5 center', -26.0, -78.5],
+    ['Puerta 4 center', -26.0, -27.5],
+    ['Puerta 4A center', -26.0, 2.0],
+    ['Puerta 3 center', -26.0, 32.5],
     ['Bridge span', -33.0, -27.5],
     ['Honorio Delgado platform', -38.0, -82.0],
     ['Estación UNI platform', -38.0, -18.0],
+    ['Biblioteca Central entrance', 10.0, -39.0],
+    ['Biblioteca Central interior', 16.0, -39.0],
   ];
   for (const [label, x, z] of criticalWalkways) {
     assert.ok(!isPointBlocked(colliders, x, z), `${label} at (${x}, ${z}) is blocked by a collider`);
@@ -112,17 +115,19 @@ test('full walking path from Estación UNI -> bridge -> sidewalk ramp -> Puerta 
   const { colliders } = buildCampusForTest();
   const waypoints = [
     [-37.6, -22.0, 0.35], // Disembark Estación UNI
-    [-38.0, -24.0, 0.35], // Start of station ramp
+    [-38.0, -23.0, 0.35], // Start of station ramp
     [-38.0, -27.5, 4.6],  // Top of station ramp / bridge landing
     [-33.0, -27.5, 4.6],  // Middle of pedestrian bridge
-    [-29.4, -27.5, 4.6],  // East end of bridge before turning south
-    [-29.4, -25.9, 4.6],  // Start of sidewalk ramp
-    [-29.4, -23.0, 2.3],  // Mid sidewalk ramp
-    [-29.4, -19.5, 0.0],  // Bottom of sidewalk ramp
-    [-28.0, -19.5, 0.0],  // Step onto flat sidewalk
-    [-28.0, -27.5, 0.0],  // Walk north to Puerta 4
-    [-27.2, -27.5, 0.0],  // Through Puerta 4
-    [-22.0, -27.5, 0.0],  // Inside UNI campus
+    [-29.3, -27.5, 4.6],  // East end of bridge before turning south
+    [-29.3, -25.9, 4.6],  // Start of sidewalk ramp
+    [-29.3, -22.0, 2.3],  // Mid sidewalk ramp
+    [-29.3, -17.5, 0.0],  // Bottom of sidewalk ramp
+    [-27.2, -17.5, 0.0],  // Step onto wide 2.4m flat UNI sidewalk
+    [-27.2, -27.5, 0.0],  // Walk north along flat sidewalk to Puerta 4
+    [-26.0, -27.5, 0.0],  // Through Puerta 4
+    [-18.0, -27.5, 0.0],  // Inside Puerta 4 Arrival Plaza
+    [10.0, -39.0, 0.0],   // Enter Biblioteca Central UNI
+    [16.0, -39.0, 0.0],   // Inside Biblioteca Central reading hall
   ];
 
   for (let i = 0; i < waypoints.length - 1; i++) {

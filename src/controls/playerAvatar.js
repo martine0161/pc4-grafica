@@ -1,0 +1,83 @@
+import * as THREE from 'three';
+
+/**
+ * Animated UNI student avatar (guinda jacket, backpack, swinging limbs)
+ * so the player sees themselves walking in 3rd-person mode (toggle with [V]).
+ */
+export function createPlayerAvatar(scene) {
+  const root = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ac88, roughness: 0.75 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x741e1c, roughness: 0.65 }); // UNI guinda
+  const stripeMat = new THREE.MeshStandardMaterial({ color: 0xdfd7c2, roughness: 0.6 }); // UNI cream
+  const jeansMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+
+  // Head & hair
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), skinMat);
+  head.position.y = 1.54;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.178, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+  hair.position.y = 1.56;
+
+  // Torso (UNI guinda jacket with cream stripe) + backpack
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.24), jacketMat);
+  torso.position.y = 1.1;
+  torso.castShadow = true;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.25), stripeMat);
+  stripe.position.y = 1.16;
+  const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.16), packMat);
+  backpack.position.set(0, 1.12, 0.18);
+
+  // Pivoted arms & legs for smooth walking animation
+  const makeLimb = (w, h, d, mat, pivotY, offsetY, x) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, pivotY, 0);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.y = offsetY;
+    mesh.castShadow = true;
+    pivot.add(mesh);
+    return pivot;
+  };
+
+  const leftArm = makeLimb(0.12, 0.5, 0.12, jacketMat, 1.34, -0.22, -0.29);
+  const rightArm = makeLimb(0.12, 0.5, 0.12, jacketMat, 1.34, -0.22, 0.29);
+  const leftLeg = makeLimb(0.15, 0.68, 0.16, jeansMat, 0.82, -0.34, -0.11);
+  const rightLeg = makeLimb(0.15, 0.68, 0.16, jeansMat, 0.82, -0.34, 0.11);
+
+  for (const leg of [leftLeg, rightLeg]) {
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.24), shoeMat);
+    shoe.position.set(0, -0.72, -0.04);
+    leg.add(shoe);
+  }
+
+  root.add(head, hair, torso, stripe, backpack, leftArm, rightArm, leftLeg, rightLeg);
+  scene.add(root);
+
+  let walkPhase = 0;
+
+  function update(position, yaw, isMoving, isSprinting, delta, visible) {
+    root.visible = visible;
+    root.position.set(position.x, position.y, position.z);
+    root.rotation.y = yaw;
+
+    if (isMoving) {
+      walkPhase += delta * (isSprinting ? 13 : 8.5);
+      const swing = Math.sin(walkPhase) * (isSprinting ? 0.65 : 0.45);
+      leftLeg.rotation.x = swing;
+      rightLeg.rotation.x = -swing;
+      leftArm.rotation.x = -swing * 0.8;
+      rightArm.rotation.x = swing * 0.8;
+      torso.position.y = 1.1 + Math.abs(Math.sin(walkPhase)) * 0.035;
+    } else {
+      leftLeg.rotation.x *= 0.8;
+      rightLeg.rotation.x *= 0.8;
+      leftArm.rotation.x *= 0.8;
+      rightArm.rotation.x *= 0.8;
+      torso.position.y = 1.1;
+    }
+  }
+
+  return { root, update };
+}
