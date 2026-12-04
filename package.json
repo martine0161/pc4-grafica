@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/spatial.test.mjs"
+    "test": "node --test tests/spatial.test.mjs",
+    "test:e2e": "node tests/e2e-walkthrough.mjs"
   },
   "dependencies": {
     "three": "^0.174.0"
