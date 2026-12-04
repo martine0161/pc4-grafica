@@ -1,0 +1,11 @@
+Model Information:
+* title:	Public Bus Transportation Vehicle City Transit
+* source:	https://sketchfab.com/3d-models/public-bus-transportation-vehicle-city-transit-4ef3179268ee4de8bf12e9f4905bbde9
+* author:	N Skeba (https://sketchfab.com/skeban)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Public Bus Transportation Vehicle City Transit" (https://sketchfab.com/3d-models/public-bus-transportation-vehicle-city-transit-4ef3179268ee4de8bf12e9f4905bbde9) by N Skeba (https://sketchfab.com/skeban) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

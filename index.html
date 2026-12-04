@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Museo Virtual UNI — Puerta 3 y Pabellón Central</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="museum-canvas"></canvas>
+
+      <!-- Crosshair -->
+      <div id="crosshair" aria-hidden="true"></div>
+
+      <!-- Hover prompt -->
+      <div id="interact-hint" class="hidden">
+        <span id="interact-title"></span>
+        <small>Haz clic para abrir Modo Inspección 360°</small>
+      </div>
+
+      <!-- Top HUD bar -->
+      <header id="hud-top">
+        <div class="brand">
+          <strong>Museo Virtual UNI</strong>
+          <span>Puerta 3 · Pabellón Central · Ing. Eduardo J. de Habich</span>
+        </div>
+
+        <div class="hud-actions">
+          <div class="passport-pill" title="Piezas y hitos descubiertos">
+            <span>Pasaporte UNI</span>
+            <strong id="passport-count">0 / 22</strong>
+            <div class="progress-track"><div id="passport-bar"></div></div>
+          </div>
+
+          <div class="time-toggle" role="group" aria-label="Momento del día">
+            <button data-time="day" class="active" type="button">Día</button>
+            <button data-time="sunset" type="button">Atardecer</button>
+            <button data-time="night" type="button">Noche</button>
+          </div>
+
+          <button id="tour-btn" class="action-btn" type="button">Tour Guiado</button>
+          <button id="trivia-btn" class="action-btn accent" type="button">Trivia UNI</button>
+        </div>
+      </header>
+
+      <!-- Guided Tour Banner -->
+      <section id="tour-banner" class="hidden" aria-live="polite">
+        <div class="tour-info">
+          <span id="tour-step-badge" class="badge">PARADA 1 / 8</span>
+          <h3 id="tour-title"></h3>
+          <p id="tour-narration"></p>
+        </div>
+        <div class="tour-controls">
+          <button id="tour-pause" type="button">Pausar</button>
+          <button id="tour-mute" type="button">Audio: ON</button>
+          <button id="tour-next" type="button">Siguiente</button>
+          <button id="tour-exit" class="danger" type="button">Salir</button>
+        </div>
+      </section>
+
+      <!-- Live 2D Minimap -->
+      <div id="minimap-box" aria-label="Minimapa del campus y museo">
+        <canvas id="minimap-canvas" width="190" height="170"></canvas>
+        <small>Campus UNI · HDRI Poly Haven</small>
+      </div>
+
+      <div id="metro-prompt" class="hidden" style="position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);color:#facc15;border:1.5px solid #facc15;padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;z-index:25;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.45);"></div>
+
+      <!-- Quick teleport bar -->
+      <nav id="room-nav" aria-label="Zonas del recorrido">
+        <button data-zone="honorio" type="button">0. Est. Honorio D.</button>
+        <button data-zone="metropolitano" type="button">1. Estación UNI</button>
+        <button data-zone="puerta4" type="button">2. Puerta 4</button>
+        <button data-zone="pabellon" type="button">3. Pabellón</button>
+        <button data-zone="pinacoteca" type="button">4. Pinacoteca</button>
+        <button data-zone="arqueologia" type="button">5. Arqueología</button>
+        <button data-zone="habich" type="button">6. Sala Habich</button>
+        <button data-zone="petroleo" type="button">7. P. Petróleo</button>
+        <button data-zone="estadio" type="button">8. Estadio / P5</button>
+      </nav>
+
+      <!-- Start / Pause overlay -->
+      <div id="start-overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">Universidad Nacional de Ingeniería — Lima, Perú</p>
+          <h1>Museo Virtual "Ing. Eduardo J. de Habich"</h1>
+          <p class="subtitle">
+            Recorre desde la <strong>Puerta 3</strong> hasta el <strong>Pabellón Central Art Déco (1945)</strong>,
+            activa el <strong>Tour Guiado con audioguía</strong>, inspecciona piezas en <strong>360°</strong> y
+            completa tu <strong>Pasaporte Cultural UNI</strong>.
+          </p>
+          <div class="overlay-btns">
+            <button id="start-btn" class="primary-btn" type="button">Explorar Libremente</button>
+            <button id="start-tour-btn" class="secondary-btn" type="button">Iniciar Tour Guiado</button>
+          </div>
+          <p class="hint">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Caminar · <kbd>Mouse</kbd> Mirar ·
+            <kbd>Clic</kbd> Inspeccionar 360° · <kbd>1</kbd>-<kbd>7</kbd> Zonas · <kbd>ESC</kbd> Pausa
+          </p>
+        </div>
+      </div>
+
+      <!-- 360° Inspect Exhibit Modal -->
+      <aside id="exhibit-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card inspect-layout">
+          <button id="modal-close" type="button" aria-label="Cerrar ficha">&times;</button>
+
+          <div class="inspect-stage">
+            <canvas id="inspect-canvas"></canvas>
+            <div class="inspect-toolbar">
+              <button id="inspect-rotate-btn" type="button">Auto-rotar: ON</button>
+              <button id="inspect-light-btn" type="button">Luz Estudio</button>
+            </div>
+            <small class="inspect-tip">Arrastra para rotar 360° · Rueda para zoom</small>
+          </div>
+
+          <div class="inspect-details">
+            <span id="modal-category" class="badge"></span>
+            <h2 id="modal-title"></h2>
+            <p id="modal-meta" class="meta"></p>
+            <p id="modal-description"></p>
+            <p id="modal-fact" class="fact"></p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- UNI Trivia Modal -->
+      <aside id="trivia-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Trivia Cultural UNI">
+        <div class="modal-card">
+          <button id="trivia-close" type="button" aria-label="Cerrar trivia">&times;</button>
+          <span class="badge">GAMIFICACIÓN · PASAPORTE UNI</span>
+          <h2>Trivia Cultural UNI</h2>
+          <div id="trivia-body"></div>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
